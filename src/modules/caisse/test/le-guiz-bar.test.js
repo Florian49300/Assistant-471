@@ -66,3 +66,11 @@ test('vrai fichier LE GUIZ\' BAR (facultatif)', { skip: !process.env.FICHIER_GUI
   assert.ok(r.pieces.every((p) => p.lignes.every((l) => l.compte.length === 9)));
   assert.ok(r.pieces.every((p) => p.lignes.every((l) => !l.compte.startsWith('708231'))));
 });
+
+test('530000000 trouvé quand Pennylane renvoie « 53 » ou « 530 »', () => {
+  const { resoudreCompte } = require('../lib/sync');
+  assert.equal(resoudreCompte('530000000', [{ id: 1, number: '53' }]).compte.id, 1);
+  assert.equal(resoudreCompte('530000000', [{ id: 2, number: '530' }]).compte.id, 2);
+  assert.equal(resoudreCompte('707320000', [{ id: 3, number: '70732' }]).compte.id, 3);
+  assert.ok(resoudreCompte('532000000', [{ id: 1, number: '53' }]).erreur);
+});

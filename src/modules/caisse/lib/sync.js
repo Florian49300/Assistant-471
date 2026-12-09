@@ -81,8 +81,11 @@ function resoudreCompte(numero, comptes, forces = {}, taux) {
     return choisi ? { compte: choisi }
       : { erreur: `plusieurs comptes ${cible} dans Pennylane pour le taux ${taux ?? '?'} % (${decrire(exacts)}) : ${aide}` };
   }
-  const court = cible.replace(/0+$/, '');
-  const proches = court.length >= 3 ? comptes.filter(c => String(c.number).replace(/0+$/, '') === court) : [];
+  // Sans les zéros de fin : Pennylane affiche 530000000 mais l'API peut renvoyer « 53 » ou « 530 ».
+  // Deux numéros sont équivalents s'ils sont identiques une fois complétés par des zéros.
+  const raccourcir = n => String(n).replace(/0+$/, '');
+  const court = raccourcir(cible);
+  const proches = String(cible).length >= 3 && court ? comptes.filter(c => raccourcir(c.number) === court) : [];
   if (proches.length === 1) return { compte: proches[0] };
   if (proches.length > 1) {
     const choisi = departager(proches, taux);
