@@ -177,10 +177,9 @@
       return `<tr class="piece" data-i="${i}">
           <td><input type="checkbox" class="sel" data-cle="${echapper(p.cle)}" ${cochable ? '' : 'disabled'}></td>
           <td>${dateFr(p.date)}</td><td>${echapper(p.journal)}${p.journalSource && p.journalSource !== p.journal ? `<div class="aide" style="margin:0">fichier : ${echapper(p.journalSource)}</div>` : ''}</td><td>${echapper(p.piece)}</td><td>${echapper(p.libelle)}${notes}</td>
-          <td class="n">${euros(p.ca?.ttc || 0)}</td>
           <td class="n">${euros(p.totalDebit || 0)}</td>
           <td><span class="badge ${BADGES[p.statut] || ''}" id="statut-${i}">${echapper(p.statut)}</span></td></tr>
-        <tr class="detail" id="detail-${i}" hidden><td colspan="8"><table>
+        <tr class="detail" id="detail-${i}" hidden><td colspan="7"><table>
           <thead><tr><th>Compte</th><th>Libellé</th><th class="n">Débit</th><th class="n">Crédit</th></tr></thead>
           <tbody>${lignes}<tr><td></td><td><b>Total</b></td><td class="n"><b>${euros(p.totalDebit || 0)}</b></td><td class="n"><b>${euros(p.totalCredit || 0)}</b></td></tr></tbody>
         </table></td></tr>`;

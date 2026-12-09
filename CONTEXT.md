@@ -106,7 +106,7 @@ Cette brique **reprend dans Pennylane les écritures** exportées du logiciel du
 - Les écritures sont reprises **telles quelles**, sans regroupement par jour. Elles sont réparties sur **plusieurs journaux**, selon la correspondance de la fiche client (exemple : `VT` → `VE`).
 - Les **doublons** sont repérés par **n° de pièce + date** dans le journal Pennylane, et non par libellé, qui se répète trop souvent en reprise.
 - Les fichiers peuvent faire jusqu'à **20 Mo**.
-- **Contrôle du chiffre d'affaires**, comme dans l'Import caisse : la synthèse affiche le **CA HT** (comptes 7), la **TVA collectée** (comptes 4457) et le **total TTC** importés, nets des avoirs, calculés sur les comptes Pennylane après correspondance. La colonne « CA TTC » donne le détail par écriture. Ces montants sont à rapprocher du journal des ventes du logiciel du client.
+- **Contrôle du chiffre d'affaires**, comme dans l'Import caisse : la synthèse affiche le **CA HT** (comptes 7), la **TVA collectée** (comptes 4457) et le **total TTC** importés, nets des avoirs, calculés sur les comptes Pennylane après correspondance. Ces montants sont à rapprocher du journal des ventes du logiciel du client.
 
 **Formats lus** (`src/modules/rimport/importeur.js`)
 
@@ -304,7 +304,7 @@ DEMO=1 npm start      # http://localhost:8000, mot de passe « demo »
 | 25/11/2026 | V6 : **brique TVS 2026** (calcul CO₂ + polluants, parc, JSON/CSV), validée sur les 8 cas de référence |
 | 26/11/2026 | V7 : **brique Import caisse** (ex-Pennylane DG) intégrée sous `/caisse` : connexion Microsoft, CSRF, journal nominatif ; 100 tests |
 | 08/12/2026 | V8 : **brique Rimport** (reprise d'écritures Ciel / Sage : FEC + export paramétré, multi-journaux, doublons par pièce + date) ; aucun client paramétré pour l'instant ; 112 tests |
-| 09/12/2026 | V8.3 : Rimport, synthèse **CA HT / TVA / TTC** et colonne CA TTC, comme l'Import caisse |
+| 09/12/2026 | V8.3 : Rimport, synthèse **CA HT / TVA / TTC**, comme l'Import caisse (sans colonne CA TTC) ; scripts versionnés (`?v=`) pour éviter l'ancien script en cache après un déploiement |
 | 09/12/2026 | V8.2 : Rimport, **création automatique des comptes clients 411 absents** à l'envoi (noms de la section Tiers), après confirmation ; 120 tests |
 | 09/12/2026 | V8.1 : Rimport, **1er client TECHNICAR 49** (fichiers à sections `##Section Mvt`) ; comptes auxiliaires jusqu'à 20 caractères acceptés (ex. 411GRIMAULTCA) ; 116 tests |
 

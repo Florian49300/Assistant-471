@@ -50,7 +50,7 @@
     </div>
     <div class="table-defile">
       <table class="pieces">
-        <thead><tr><th></th><th>Date</th><th>Journal</th><th>Pièce</th><th>Libellé</th><th class="n">CA TTC</th><th class="n">Total écriture</th><th>Statut</th></tr></thead>
+        <thead><tr><th></th><th>Date</th><th>Journal</th><th>Pièce</th><th>Libellé</th><th class="n">Total écriture</th><th>Statut</th></tr></thead>
         <tbody id="pieces"></tbody>
       </table>
     </div>
@@ -136,5 +136,5 @@
   .caisse > *{min-width:0}
 </style>
 <script>window.CAISSE_BASE = <%- JSON.stringify(base) %>; window.CAISSE_CSRF = <%- JSON.stringify(csrf) %>;</script>
-<script src="/static/rimport/app.js" defer></script>
+<script src="/static/rimport/app.js?v=<%= v %>" defer></script>
 <%- include('../partials/bas') %>

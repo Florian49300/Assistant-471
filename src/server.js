@@ -53,7 +53,11 @@ app.set('views', path.join(__dirname, '..', 'views'));
 app.set('trust proxy', 1); // derrière le proxy HTTPS de l'hébergeur
 app.disable('x-powered-by');
 
-// Logos et images (mis en cache par le navigateur une journée)
+// Version des fichiers statiques : change à chaque déploiement (redémarrage), ajoutée aux adresses des scripts
+// (?v=…) pour que les navigateurs prennent tout de suite la nouvelle version malgré le cache d'une journée.
+const VERSION_STATIQUES = Date.now().toString(36);
+
+// Logos, images et scripts (mis en cache par le navigateur une journée)
 app.use('/static', express.static(path.join(__dirname, '..', 'public'), { maxAge: '1d', index: false }));
 
 app.use(express.urlencoded({ extended: false, limit: '200kb' }));
@@ -77,7 +81,7 @@ app.use((req, res, next) => {
   Object.assign(res.locals, {
     DEMO, MICROSOFT, POLE, motDePasse: Boolean(PASSWORD), utilisateur: req.session.user || null,
     connecte: Boolean(req.session.user), csrf: req.session.csrf || '', euros, dateFr, flash: null,
-    module: null, base: '',
+    module: null, base: '', v: VERSION_STATIQUES,
   });
   next();
 });

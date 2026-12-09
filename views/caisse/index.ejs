@@ -136,5 +136,5 @@
   .caisse > *{min-width:0}
 </style>
 <script>window.CAISSE_BASE = <%- JSON.stringify(base) %>; window.CAISSE_CSRF = <%- JSON.stringify(csrf) %>;</script>
-<script src="/static/caisse/app.js" defer></script>
+<script src="/static/caisse/app.js?v=<%= v %>" defer></script>
 <%- include('../partials/bas') %>

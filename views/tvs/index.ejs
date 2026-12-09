@@ -67,7 +67,7 @@
   .recap td.nom{font-weight:600}
   @media (max-width:900px){ .veh{grid-template-columns:1fr} .res{position:static} .barre{grid-template-columns:1fr} }
 </style>
-<script src="/static/tvs/calcul.js"></script>
+<script src="/static/tvs/calcul.js?v=<%= v %>"></script>
 <script>window.TVS_CSRF = <%- JSON.stringify(csrf) %>;</script>
-<script src="/static/tvs/app.js"></script>
+<script src="/static/tvs/app.js?v=<%= v %>"></script>
 <%- include('../partials/bas') %>
