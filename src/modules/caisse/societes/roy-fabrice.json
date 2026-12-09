@@ -1,0 +1,113 @@
+{
+  "id": "roy-fabrice",
+  "nom": "ROY FABRICE",
+  "importeur": "rapport-z",
+  "nomPennylane": "",
+  "logicielCaisse": "4Cloudoffice (rapport financier récapitulatif, une ligne par Z)",
+  "journal": "C1",
+  "_pieces": "Une écriture par jour. Pièce « 11/2 » (mois/jour) et libellés de lignes préfixés « 11/2 », comme dans l'exemple d'écritures. Libellé d'écriture « CAISSE 02/11/2026 » (un par jour, nécessaire au contrôle des doublons).",
+  "formatPiece": "{m}/{j}",
+  "libellePiece": "CAISSE {jj}/{mm}/{aaaa}",
+  "prefixeLibelleLigne": "{m}/{j} ",
+  "_libellesEnConflit": "Si une écriture « CAISSE 11/2026 » (import mensuel à l'ancienne) existe déjà dans le journal, les jours du mois sont bloqués pour éviter un double emploi.",
+  "libellesEnConflit": [
+    "CAISSE {m}/{aaaa}"
+  ],
+  "colonnes": {
+    "date": "Date",
+    "z": "Zreport",
+    "totalTtc": "Montant Documents (€)"
+  },
+  "_tva": "TVA reprise de la caisse. Comptes de l'exemple d'écritures : 707701 / 44571008 (10 %), 707702 / 44571009 (20 %), 707 / 44571006 (5,5 %).",
+  "tva": {
+    "10": {
+      "colonneHt": "[2] Ht 10% (€)",
+      "colonneTva": "[2] Tva 10% (€)",
+      "compteVente": "707701",
+      "compteTva": "44571008",
+      "libelleVente": "Recettes 10%",
+      "libelleTva": "TVA 10%"
+    },
+    "20": {
+      "colonneHt": "[1] Ht 20% (€)",
+      "colonneTva": "[1] Tva 20% (€)",
+      "compteVente": "707702",
+      "compteTva": "44571009",
+      "libelleVente": "Recettes 20%",
+      "libelleTva": "TVA 20%"
+    },
+    "5.5": {
+      "colonneHt": "[3] Ht 5.5% (€)",
+      "colonneTva": "[3] Tva 5.5% (€)",
+      "compteVente": "707",
+      "compteTva": "44571006",
+      "libelleVente": "Recettes 5,5%",
+      "libelleTva": "TVA 5,5%"
+    }
+  },
+  "_paiements": "Colonnes de paiement du rapport -> comptes de l'exemple d'écritures. « Portefeuille Crédit » = ventes à crédit (débit 411000001 « Paiements Différés »).",
+  "paiements": {
+    "Carte De Crédit (€)": {
+      "compte": "5118",
+      "libelle": "Paiements CB"
+    },
+    "Espèces (€)": {
+      "compte": "530",
+      "libelle": "Paiements Espèces"
+    },
+    "Especes (€)": {
+      "compte": "530",
+      "libelle": "Paiements Espèces"
+    },
+    "Titre De Paiement (€)": {
+      "compte": "5112",
+      "libelle": "Paiements Titres"
+    },
+    "Virement (€)": {
+      "compte": "5114",
+      "libelle": "Paiements Virements"
+    },
+    "Portefeuille Crédit (€)": {
+      "compte": "411000001",
+      "libelle": "Paiements Différés"
+    },
+    "Cheque (€)": {
+      "compte": "511200000",
+      "libelle": "Paiements Chèques"
+    },
+    "Autre (€)": {
+      "compte": "471000000",
+      "libelle": "Paiements Autres"
+    }
+  },
+  "_reglementsDifferes": "Encaissements supérieurs aux ventes TTC du jour : la différence correspond aux règlements de clients différés (crédit 411000001), comme dans l'exemple.",
+  "reglementsDifferes": {
+    "compte": "411000001",
+    "libelle": "Paiements clients différés"
+  },
+  "_colonnesNonParametrees": "Colonnes surveillées sans compte : un montant non nul bloque la journée (TVA 0 %, exonéré, rendu monnaie). Cheque -> 511200000 et Autre -> 471000000 (compte d'attente) depuis le 09/12/2026.",
+  "colonnesPaiement": [],
+  "colonnesBloquantes": [
+    "[9] Tva 0% (€)",
+    "[9] Ht 0% (€)",
+    "Exonéré Tva (€)",
+    "Rendu Monnaie (€)"
+  ],
+  "_ecarts": "Encaissements inférieurs aux ventes : moins de 1 € en 658, 1 € et plus en 471000000 (règle commune).",
+  "petitsEcarts": {
+    "seuilCentimes": 100,
+    "compteManque": {
+      "compte": "658",
+      "libelle": "Ecart de caisse"
+    },
+    "compteExcedent": {
+      "compte": "758",
+      "libelle": "Ecart de caisse"
+    }
+  },
+  "compteEcart": {
+    "compte": "471000000",
+    "libelle": "Ecart de caisse"
+  },
+  "comptesForces": {}
+}

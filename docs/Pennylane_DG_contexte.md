@@ -73,6 +73,7 @@ Dernière mise à jour : 26/11/2026 · Florian, service informatique (informatiq
 | HHM PERFORMANCE | `hhm-performance.json` | `ecritures-caisse` | « SARL HHM PERFORMANCE-Ventes JJ-MM-AAAA.csv » | VE | sept. 2026 (= « Fichier prêt à l'import ») |
 | JESSI'FAIM | `jessifaim.json` | `ecritures-caisse` | « EXPORTCOMPTABLE…-JESSIFAIM.csv » | VE | oct. 2026 (import réel réussi le 03/11/2026) |
 | SOLAU | `solau.json` | `tableau-caisse` | « AAAA MM FCAISSECOMPTABLE.xlsx » | C1 | sept. 2026 (= tableau LCH, hors TVA) |
+| ROY FABRICE | `roy-fabrice.json` | `rapport-z` | « Report_….xls » (rapport financier récapitulatif 4Cloudoffice, Excel 97-2003) | C1 | nov. 2026 (lecture et totaux, sans envoi) |
 
 ### 3.1 BDP
 
@@ -170,6 +171,36 @@ Dernière mise à jour : 26/11/2026 · Florian, service informatique (informatiq
 - **TVA** : le tableau LCH recalcule la TVA (HT × taux), ce qui déséquilibre ses écritures (1,34 € sur septembre). **Décision du 03/11/2026 : on reprend la TVA du tableau de caisse.** L'option `tvaRecalculee: true` reproduirait la méthode LCH.
 - **Septembre 2026** : 22 journées, encaissements 39 221,21 €, CA HT 35 267,13 €, TVA 3 954,07 €. Un écart de 0,01 € le 24/09 passe en 758.
 
+### 3.6 ROY FABRICE (traiteur, caisse 4Cloudoffice)
+
+- **Fichier** : « Rapport Financier Récapitulatif » exporté en **.xls** (Excel 97-2003), une ligne par ticket Z, plus une ligne de total.
+  - Colonnes : Date (ouverture du Z), Zreport, Montant Documents (TTC), HT / TVA par taux ([1] 20 %, [2] 10 %, [3] 5,5 %, [9] 0 %), puis les moyens de paiement.
+  - Le format est lu par `lib/xls.js`, un lecteur maison sans dépendance, validé cellule par cellule contre xlrd sur le fichier de novembre.
+- **Écriture** : une par jour, journal C1, pièce `11/2` (mois/jour) et libellé « CAISSE 02/11/2026 ».
+  - Les libellés de lignes sont préfixés « 11/2 », comme dans l'exemple d'écritures.
+  - Plusieurs Z le même jour sont additionnés, et les Z à zéro sont ignorés.
+  - Le libellé quotidien est nécessaire au contrôle des doublons. Une écriture mensuelle « CAISSE 11/2026 » déjà saisie bloque les jours du mois.
+
+| Colonne du rapport | Compte | Libellé |
+|---|---|---|
+| HT / TVA 10 % | 707701 / 44571008 | Recettes 10% / TVA 10% |
+| HT / TVA 20 % | 707702 / 44571009 | Recettes 20% / TVA 20% |
+| HT / TVA 5,5 % | 707 / 44571006 | Recettes 5,5% / TVA 5,5% |
+| Carte De Crédit | 5118 | Paiements CB |
+| Espèces **et** Especes (deux colonnes distinctes) | 530 | Paiements Espèces |
+| Titre De Paiement | 5112 | Paiements Titres |
+| Virement | 5114 | Paiements Virements |
+| Portefeuille Crédit (ventes à crédit) | 411000001 (débit) | Paiements Différés |
+| Encaissements − ventes TTC, si positif | 411000001 (crédit) | Paiements clients différés |
+| Cheque | 511200000 | Paiements Chèques |
+| Autre | 471000000 (compte d'attente, à régulariser) | Paiements Autres |
+| TVA 0 %, Exonéré, Rendu monnaie | **à paramétrer** si non nul (bloque) | |
+
+- **Règlements différés** : quand les encaissements du jour dépassent les ventes TTC, la différence correspond à des règlements de clients différés. Elle est passée au crédit de 411000001, comme dans l'exemple de septembre. Si les encaissements sont inférieurs aux ventes, la règle commune des écarts s'applique (658 / 758 / 471000000).
+- **Contrôle** : HT + TVA = « Montant Documents » de chaque Z. Le rapprochement se fait avec la ligne de total : ventes HT, TVA et encaissements.
+- **Novembre 2026** : 22 journées, toutes prêtes depuis le paramétrage des chèques et des « Autre » (09/12/2026).
+  - Montants : CA HT 49 742,08 €, TVA 4 895,72 €, TTC 54 637,80 € (= total du rapport). Encaissements 66 668,20 € (dont chèque 96,00 € et « Autre » 474,80 € en 471000000), règlements de clients différés 12 030,40 €.
+
 ### 3.5 HHM PERFORMANCE (factures, pas une caisse)
 
 - **Fichier** : export du logiciel de facturation. CSV `;` en UTF-8, **sans en-tête** : date ; journal ; compte ; libellé ; pièce `26-09-3820` ; montant ; sens D/C.
@@ -229,6 +260,7 @@ Dernière mise à jour : 26/11/2026 · Florian, service informatique (informatiq
 - [ ] **COTE PISTE** : premier envoi d'une journée (journal C1). Vérifier 658, 758 et 471000000 dans le dossier.
 - [ ] **SOLAU** : premier envoi d'une journée (journal C1). Vérifier les comptes 53100000, 411DIFFERE, 701… et 658 / 758 dans le dossier.
 - [ ] **HHM PERFORMANCE** : vérifier que 411001, 706020, 70603 et 44571009 existent, puis envoyer une facture.
+- [ ] **ROY FABRICE** : vérifier que 707701, 707702, 707, 5118, 530, 5112, 5114, 411000001 et 658 / 758 / 471000000 existent ; premier envoi d'une journée.
 - [ ] **Facultatif** : renseigner `nomPennylane` dans chaque fiche (alerte si la clé ouvre un autre dossier) et le nom du logiciel de caisse de JESSI'FAIM.
 - [ ] Après chaque changement : mettre à jour ce fichier et, si les écrans changent, la procédure PDF.
 
