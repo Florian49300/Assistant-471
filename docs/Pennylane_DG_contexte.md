@@ -205,7 +205,7 @@ Dernière mise à jour : 26/11/2026 · Florian, service informatique (informatiq
 ### 3.7 LE GUIZ' BAR (bar-tabac, export « EXPP »)
 
 - **Fichier** : `EXPP_01-10-2026_31-10-2026_02-12-2026.csv`, encodage Windows, séparateur `|`, pas d'en-tête. Une ligne par compte et par journée : journal (CA), date JJMMAAAA, n° de journée, compte (6 chiffres), débit, crédit, libellé.
-- **Comptes** : ceux du fichier sont déjà les bons ; ils sont repris tels quels et **complétés à 9 caractères** par des zéros (`"reprendreComptes": true`, `"longueurComptes": 9`) : 707320 → 707320000, 445710 → 445710000, 580002 → 580002000, 467010 → 467010000, etc. Le taux de TVA vient du libellé (Bar 10 %, TVA 20 %…).
+- **Comptes** : ceux du fichier sont déjà les bons ; ils sont repris tels quels et **complétés à 9 caractères** par des zéros (`"reprendreComptes": true`, `"longueurComptes": 9`) : 707320 → 707320000, 445710 → 445710000, 580002 → 580002000, 467010 → 467010000, etc. **Exception** (09/12/2026) : la commission cash back **708231 devient 708225000** (réglage `comptes` de la fiche). Le taux de TVA vient du libellé (Bar 10 %, TVA 20 %…).
 - **Écriture** : une par journée, journal CA, pièce « 10/1 » (mois/jour), libellé « CAISSE 01/10/2026 ».
 - **Contrôles** : ventes HT = comptes 7, TVA = 4457, les autres lignes (467 tabac / jeux / loto, 580 règlements, 530) en encaissements ; rapprochement avec le total du fichier. Écarts : règle commune (658 / 758 / 471000000).
 - **Octobre 2026** : 27 journées, toutes équilibrées et prêtes ; total 45 544,78 € au débit et au crédit ; CA HT 8 705,13 €, TVA 1 592,67 €.
@@ -269,7 +269,7 @@ Dernière mise à jour : 26/11/2026 · Florian, service informatique (informatiq
 - [ ] **COTE PISTE** : premier envoi d'une journée (journal C1). Vérifier 658, 758 et 471000000 dans le dossier.
 - [ ] **SOLAU** : premier envoi d'une journée (journal C1). Vérifier les comptes 53100000, 411DIFFERE, 701… et 658 / 758 dans le dossier.
 - [ ] **HHM PERFORMANCE** : vérifier que 411001, 706020, 70603 et 44571009 existent, puis envoyer une facture.
-- [ ] **LE GUIZ' BAR** : vérifier dans Pennylane que les comptes à 9 caractères existent (707320000, 707110000, 707120000, 707112000, 707220000, 707720000, 708231000, 445710000, 467010000 à 467086000, 580001000 à 580003000, 530000000) ; premier envoi d'une journée.
+- [ ] **LE GUIZ' BAR** : vérifier dans Pennylane que les comptes à 9 caractères existent (707320000, 707110000, 707120000, 707112000, 707220000, 707720000, 708225000, 445710000, 467010000 à 467086000, 580001000 à 580003000, 530000000) ; premier envoi d'une journée.
 - [ ] **ROY FABRICE** : vérifier que 707701, 707702, 707, 5118, 530, 5112, 5114, 411000001 et 658 / 758 / 471000000 existent ; premier envoi d'une journée.
 - [ ] **Facultatif** : renseigner `nomPennylane` dans chaque fiche (alerte si la clé ouvre un autre dossier) et le nom du logiciel de caisse de JESSI'FAIM.
 - [ ] Après chaque changement : mettre à jour ce fichier et, si les écrans changent, la procédure PDF.

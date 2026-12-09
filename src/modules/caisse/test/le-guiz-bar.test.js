@@ -51,6 +51,12 @@ test('une écriture par journée, comptes du fichier sur 9 caractères, TVA par 
   assert.deepEqual(p2.ca, { ht: 2000, tva: 400, ttc: 2400 });
 });
 
+test('708231 (commission cash back) remplacé par 708225000', () => {
+  const brut = Buffer.from('CA|01102026|000001|000063|1     |708231|0000000000,00|0000000001,66|Commission cash back\r\nCA|01102026|000001|000063|1     |580001|0000000001,66|0000000000,00|ESPECES\r\n', 'latin1');
+  const r = imp.importer(brut, config, { nomFichier: NOM });
+  assert.deepEqual(r.pieces[0].lignes.map((l) => l.compte), ['708225000', '580001000']);
+});
+
 test('vrai fichier LE GUIZ\' BAR (facultatif)', { skip: !process.env.FICHIER_GUIZ }, () => {
   const r = imp.importer(fs.readFileSync(process.env.FICHIER_GUIZ), config, { nomFichier: NOM });
   controler(r.pieces);
@@ -58,4 +64,5 @@ test('vrai fichier LE GUIZ\' BAR (facultatif)', { skip: !process.env.FICHIER_GUI
   assert.ok(r.pieces.every((p) => p.statut === 'prête'));
   assert.equal(r.pieces.reduce((s, p) => s + p.totalDebit, 0), 4554478);
   assert.ok(r.pieces.every((p) => p.lignes.every((l) => l.compte.length === 9)));
+  assert.ok(r.pieces.every((p) => p.lignes.every((l) => !l.compte.startsWith('708231'))));
 });
