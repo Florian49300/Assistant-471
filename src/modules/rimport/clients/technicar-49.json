@@ -1,0 +1,31 @@
+{
+  "id": "technicar-49",
+  "nom": "TECHNICAR 49",
+  "logiciel": "export « Rimport » (.txt à sections ##Section Mvt / Tiers / Jnl)",
+  "nomPennylane": "",
+
+  "format": "colonnes",
+  "fichier": { "separateur": "tab", "encodage": "auto", "entete": false, "section": "Mvt" },
+  "_fichier": "Seule la section ##Section Mvt (les écritures) est lue ; Dos, Tiers et Jnl sont ignorées.",
+
+  "colonnes": {
+    "numeroEcriture": 1, "journal": 2, "date": 3, "compte": 4, "compteLib": 5,
+    "montant": 6, "sens": 7, "libelle": 9, "piece": 10
+  },
+  "_colonnes": "Positions dans la ligne Mvt : 1 n° d'écriture, 2 journal, 3 date, 4 compte, 5 libellé du compte, 6 montant, 7 sens D/C, 9 libellé (nom du client), 10 n° de facture.",
+  "formatDate": "JJ/MM/AAAA",
+
+  "regroupement": "numeroEcriture",
+  "formatPiece": "{piece}",
+  "libellePiece": "{libelle}",
+
+  "journaux": { "VT": "VT" },
+
+  "comptesTiers": "general",
+  "comptes": {
+    "44571300": "44571009",
+    "70230000": "7061",
+    "706100": "7061"
+  },
+  "_comptes": "D'après l'exemple d'écriture Pennylane (F14225) : TVA 44571300 -> 44571009 « TVA collectée à 20 % » ; ventes 70230000 et 706100 -> 7061 « TRAVAUX ». Les comptes clients 411xxx sont repris tels quels et doivent exister dans Pennylane."
+}

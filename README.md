@@ -8,6 +8,7 @@ Portail interne aux couleurs du cabinet, avec une connexion Microsoft 365 unique
 | `/471` | **Assistant 471** : comptes d'attente Pennylane |
 | `/tvs` | **TVS 2026** : vérification des taxes sur les véhicules de tourisme (CO₂ + polluants) |
 | `/caisse` | **Import caisse** : écritures de ventes (caisses, factures) créées dans Pennylane (ex-site Pennylane DG) |
+| `/rimport` | **Rimport** : reprise des écritures exportées de Ciel / Sage (FEC ou export paramétré par client) |
 
 ## Assistant 471
 
@@ -90,6 +91,8 @@ DEMO=1 npm start                             # http://localhost:8000, mot de pas
 | `docs/TVS_2026_contexte.md` | Règles fiscales, algorithme et cas de test TVS 2026 |
 | `src/modules/caisse/` | Outil Import caisse : `routeur.js` + code Pennylane DG (importeurs, lib, sociétés, tests) |
 | `public/caisse/app.js` | Page d'import caisse |
+| `src/modules/rimport/` | Outil Rimport : `routeur.js`, `importeur.js`, `preparer.js`, fiches `clients/*.json` (modèle : `_modele.json`) |
+| `public/rimport/app.js` | Page Rimport |
 | `docs/Pennylane_DG_contexte.md` | Règles métier de l'import caisse (sociétés, comptes, écarts) |
 | `public/img/` | Logos Durand Godeau, Agora Experts, Cohortis Alliance |
 | `src/auth.js` | Connexion Microsoft 365 (Entra ID) |

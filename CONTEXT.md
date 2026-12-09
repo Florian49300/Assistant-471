@@ -18,7 +18,7 @@ L'**Assistant 471** est un site web interne qui, pour un dossier client :
 Depuis la V5, le site est un **portail multi-outils**, « Mes outils de gestion ».
 
 - Il reprend la charte de l'espace « Pôle social » réalisé par une collaboratrice : logos Durand Godeau / Agora Experts / Cohortis Alliance, vert `#6ebc5a` / `#345829`, polices Sora et DM Sans, accueil en « livret » avec tuiles.
-- Briques en service : **Assistant 471** (`/471`), **TVS 2026** (`/tvs`) et **Import caisse** (`/caisse`, ex-Pennylane DG). D'autres suivront.
+- Briques en service : **Assistant 471** (`/471`), **TVS 2026** (`/tvs`), **Import caisse** (`/caisse`, ex-Pennylane DG) et **Rimport** (`/rimport`, reprise d'écritures Ciel / Sage). D'autres suivront.
 - Toutes les briques partagent la connexion Microsoft 365, le journal d'activité et l'habillage.
 
 ## 2. Règles métier (Assistant 471)
@@ -92,6 +92,65 @@ La référence métier complète est **`docs/Pennylane_DG_contexte.md`** : soci�
 
 **Bascule depuis l'ancien site** : faire un premier envoi réel d'une journée depuis `/caisse`, puis suspendre le service `pennylane-dg` sur Render et archiver son dépôt GitHub.
 
+## 2 quater. Brique Rimport (`/rimport`)
+
+Cette brique **reprend dans Pennylane les écritures** exportées du logiciel du client (**Ciel, Sage**…), avec la **même interface que l'Import caisse** :
+
+1. choisir le **client** dans la liste déroulante et coller **sa clé API Pennylane** (jamais enregistrée) ;
+2. déposer l'export, puis cliquer sur Analyser ;
+3. contrôler les totaux et les statuts ;
+4. cocher les écritures, Envoyer, puis confirmer.
+
+**Différences avec l'Import caisse**
+
+- Les écritures sont reprises **telles quelles**, sans regroupement par jour. Elles sont réparties sur **plusieurs journaux**, selon la correspondance de la fiche client (exemple : `VT` → `VE`).
+- Les **doublons** sont repérés par **n° de pièce + date** dans le journal Pennylane, et non par libellé, qui se répète trop souvent en reprise.
+- Les fichiers peuvent faire jusqu'à **20 Mo**.
+
+**Formats lus** (`src/modules/rimport/importeur.js`)
+
+- `fec` : le **Fichier des Écritures Comptables**, au format légal, produit par Ciel comme par Sage.
+  - Les colonnes sont reconnues automatiquement, avec les dates `AAAAMMJJ`.
+  - Une écriture = un `EcritureNum`, et le n° de pièce Pennylane vaut `{journal}{EcritureNum}` (modifiable).
+- `colonnes` : tout autre export texte (CSV / TXT). La fiche décrit le séparateur, l'encodage, les colonnes (nom d'en-tête ou position), le format de date, débit/crédit ou montant + sens, et le regroupement (par pièce, par pièce + date ou par n° d'écriture).
+- **Rien n'est deviné**. Une écriture est bloquée, avec la raison affichée, dans chacun de ces cas :
+  - colonne introuvable ;
+  - date ou montant illisible ;
+  - journal sans correspondance ;
+  - compte absent de Pennylane ;
+  - écriture déséquilibrée.
+- Les montants négatifs passent de l'autre côté, et les lignes à zéro sont ignorées (leur nombre est affiché).
+
+**Comptes** : on peut utiliser le compte général, ou le compte tiers quand il existe (`comptesTiers: "auxiliaire"`). La fiche peut aussi donner des correspondances exactes ou par préfixe. La recherche dans Pennylane est celle de l'Import caisse : forçage `comptesForces`, puis numéro exact, puis numéro sans les zéros de fin.
+
+**Clients paramétrés**
+
+| Client | Fiche | Fichier attendu | Journal | Correspondances | Validé sur |
+|---|---|---|---|---|---|
+| TECHNICAR 49 | `technicar-49.json` | export « Rimport » `.txt` à sections (`##Section Mvt`, `Tiers`, `Jnl`), tabulé, Windows-1252 ; seule la section **Mvt** est lue | VT → VT | 44571300 → **44571009** ; 70230000 et 706100 → **7061** ; comptes clients 411xxx repris tels quels (ils doivent exister dans Pennylane) | exemple fictif + extrait du fichier de nov. 2026 (lecture, sans envoi) |
+
+Pour TECHNICAR 49, une écriture correspond à un n° d'écriture (1re colonne). Elle porte le n° de facture (`F14487`) et le nom du client comme libellé, sur chaque ligne, comme dans l'écriture Pennylane d'exemple F14225.
+
+**Ajouter un client** : **à partir d'un exemple de son export** (une période complète) et de la liste des journaux de son dossier Pennylane.
+
+1. Copier `src/modules/rimport/clients/_modele.json` en `<id>.json` et remplir les rubriques (chaque rubrique est expliquée dans le modèle) : format, colonnes, `journaux`, correspondances de comptes, `nomPennylane`.
+2. Lancer `npm test`, faire une analyse **sans clé**, puis une analyse **avec la clé** et vérifier les totaux du rapprochement.
+3. Faire un premier envoi d'**une seule écriture** et la vérifier dans Pennylane.
+
+Avec Claude : joindre ce fichier, le .zip du dépôt et l'export du client. Claude écrit la fiche et un test de référence.
+
+**Code**
+
+- `src/modules/rimport/` :
+  - `routeur.js` (dérivé de celui de l'Import caisse) ;
+  - `importeur.js` ;
+  - `preparer.js` (contrôle Pennylane multi-journaux) ;
+  - `clients/` (fiches) ;
+  - `test/`.
+- Page : `views/rimport/index.ejs` et `public/rimport/app.js`, dérivés de l'Import caisse.
+- Le client API Pennylane, la correspondance des comptes et l'envoi sont **réutilisés** de `src/modules/caisse/lib/`.
+- Journal d'activité : `connexion_pennylane`, `analyse` et `envoi_pennylane`, avec `outil: "rimport"` et `client`.
+
 ## 3. Parcours utilisateur (Assistant 471)
 
 1. Connexion individuelle avec le **compte Microsoft 365** du collaborateur (bouton « Se connecter avec Microsoft »). Le nom de la personne s'affiche ensuite en haut à droite. Le mot de passe commun `APP_PASSWORD` ne sert que tant que Microsoft n'est pas configuré.
@@ -116,6 +175,8 @@ src/modules/tvs.js   brique TVS 2026 (page /tvs + journal)
 public/tvs/          calcul.js (moteur TVS, partagé navigateur/tests) et app.js (interface)
 src/modules/caisse/  brique Import caisse : routeur.js + code Pennylane DG inchangé (importeurs, lib, societes, outils, test)
 public/caisse/       app.js (page d'import)
+src/modules/rimport/ brique Rimport : routeur.js, importeur.js (FEC + colonnes), preparer.js (multi-journaux), clients/*.json, test/
+public/rimport/      app.js (page de reprise)
 docs/                TVS_2026_contexte.md, Pennylane_DG_contexte.md (références métier)
 public/img/          logos du cabinet (servis sous /static/img/)
 src/auth.js          connexion Microsoft Entra ID (OpenID Connect + PKCE, sans bibliothèque)
@@ -144,6 +205,9 @@ render.yaml          configuration Render (Blueprint)
 | `GET /caisse` | Import caisse : page d'import |
 | `GET /caisse/api/societes` | sociétés paramétrées |
 | `POST /caisse/api/connexion`, `analyser`, `envoyer` | connexion Pennylane (clé en en-tête), analyse, envoi (CSRF en en-tête `X-CSRF`) |
+| `GET /rimport` | Rimport : page de reprise d'écritures |
+| `GET /rimport/api/societes` | clients paramétrés (fiches `clients/*.json`) |
+| `POST /rimport/api/connexion`, `analyser`, `envoyer` | mêmes API que l'Import caisse, multi-journaux, 20 Mo |
 | `GET /dossier/…` | anciennes adresses, redirigées (301) vers `/471/dossier/…` |
 | `GET /static/img/…` | logos |
 | `GET /sante` | contrôle de santé pour l'hébergeur |
@@ -229,6 +293,8 @@ DEMO=1 npm start      # http://localhost:8000, mot de passe « demo »
 | 24/11/2026 | V5 : **portail multi-outils** aux couleurs du cabinet ; Assistant 471 déplacé sous `/471` ; tuile TVS 2026 « bientôt » |
 | 25/11/2026 | V6 : **brique TVS 2026** (calcul CO₂ + polluants, parc, JSON/CSV), validée sur les 8 cas de référence |
 | 26/11/2026 | V7 : **brique Import caisse** (ex-Pennylane DG) intégrée sous `/caisse` : connexion Microsoft, CSRF, journal nominatif ; 100 tests |
+| 08/12/2026 | V8 : **brique Rimport** (reprise d'écritures Ciel / Sage : FEC + export paramétré, multi-journaux, doublons par pièce + date) ; aucun client paramétré pour l'instant ; 112 tests |
+| 09/12/2026 | V8.1 : Rimport, **1er client TECHNICAR 49** (fichiers à sections `##Section Mvt`) ; comptes auxiliaires jusqu'à 20 caractères acceptés (ex. 411GRIMAULTCA) ; 116 tests |
 
 ## 9. Ajouter une brique
 1. **Code** : créez `src/modules/mon-outil.js`, qui exporte une fonction `(ctx) => express.Router()`. Prenez `src/modules/assistant471.js` comme modèle.
@@ -243,6 +309,9 @@ La connexion Microsoft, le journal d'activité et la sécurité s'appliquent aut
 Le libellé du pôle sur l'accueil se règle avec la variable `PORTAIL_POLE` (défaut « Pôle comptable »).
 
 ## 10. Points ouverts et pistes
+
+- **Rimport** : paramétrer les clients un par un à partir de leur export, puis faire un premier envoi d'une seule écriture par client.
+- **Rimport TECHNICAR 49** : confirmer que 70230000 va bien en 7061, et vérifier que les comptes clients 411xxx du fichier existent dans Pennylane. Les comptes absents bloquent leurs factures. Piste : créer automatiquement les 411 manquants à partir de la section Tiers, ce qui demande une clé avec droit d'écriture sur les comptes.
 
 - **Import caisse** : premier envoi réel depuis `/caisse`, puis arrêt de l'ancien service `pennylane-dg` et archivage de son dépôt. Les tâches par société restent celles de `docs/Pennylane_DG_contexte.md` §6 (BDP, COTE PISTE, SOLAU, HHM).
 

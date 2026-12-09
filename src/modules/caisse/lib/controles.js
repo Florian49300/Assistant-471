@@ -23,8 +23,8 @@ function controler(pieces) {
     if (d !== c && !p.anomalies.length) raisons.push(`déséquilibrée (débit ${d / 100} / crédit ${c / 100})`);
     if (!p.lignes.length) raisons.push('aucune ligne');
     for (const l of p.lignes) {
-      // Numéro de compte : commence par un chiffre ; lettres admises (comptes auxiliaires Pennylane du type 411CB0000)
-      if (!/^[0-9][0-9A-Z]{2,11}$/i.test(l.compte)) raisons.push(`compte invalide "${l.compte}"`);
+      // Numéro de compte : commence par un chiffre ; lettres admises (comptes auxiliaires Pennylane du type 411CB0000 ou 411GRIMAULTCA)
+      if (!/^[0-9][0-9A-Z]{2,19}$/i.test(l.compte)) raisons.push(`compte invalide "${l.compte}"`);
       if (!Number.isInteger(l.debit) || !Number.isInteger(l.credit) || l.debit < 0 || l.credit < 0)
         raisons.push(`montant invalide sur ${l.compte}`);
     }

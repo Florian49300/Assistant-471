@@ -1,0 +1,39 @@
+{
+  "_aide": "Copier ce fichier en clients/<id>.json (sans '_' devant) pour ajouter le client au menu déroulant de Rimport. Les rubriques commençant par '_' sont des commentaires.",
+  "id": "identifiant-court-unique",
+  "nom": "NOM DU CLIENT affiché dans le menu",
+  "logiciel": "Sage 100 / Ciel Compta / …",
+  "nomPennylane": "Nom exact du dossier dans Pennylane (contrôle à la connexion, facultatif)",
+
+  "format": "fec",
+  "_format": "\"fec\" = Fichier des Écritures Comptables (colonnes reconnues seules) ; \"colonnes\" = autre export texte décrit ci-dessous",
+
+  "fichier": { "separateur": "auto", "encodage": "auto", "entete": true, "lignesIgnorees": 0 },
+  "_fichier": "separateur : auto | ; | tab | | | , — encodage : auto | utf-8 | windows-1252 — lignesIgnorees : lignes à sauter avant l'en-tête — section : pour un fichier à sections (##Section Mvt…), nom de la section des écritures à lire (ex. \"Mvt\")",
+
+  "colonnes": {
+    "journal": "Journal", "date": "Date", "compte": "Compte", "compteAux": "", "libelle": "Libellé",
+    "piece": "Pièce", "numeroEcriture": "", "debit": "Débit", "credit": "Crédit"
+  },
+  "_colonnes": "Nom de l'en-tête (casse et accents ignorés) ou position (1 = 1re colonne). Variante montant + sens : \"montant\": \"Montant\", \"sens\": \"Sens\" (valeurs D/C par défaut, sinon rubrique \"sens\": {\"debit\": [\"D\"], \"credit\": [\"C\"]}). Inutile pour le FEC.",
+  "formatDate": "auto",
+  "_formatDate": "auto | AAAAMMJJ | AAAA-MM-JJ | JJ/MM/AAAA | JJ/MM/AA | JJMMAA | JJMMAAAA",
+
+  "regroupement": "piece",
+  "_regroupement": "piece | piece+date | numeroEcriture (défaut FEC) : lignes réunies en une écriture",
+  "formatPiece": "{piece}",
+  "_formatPiece": "N° de pièce envoyé à Pennylane : {piece} {num} {journal} {journalSource} {aaaa} {mm}. Défaut FEC : {journalSource}{num}",
+  "libellePiece": "{libelle}",
+
+  "journaux": { "VT": "VE", "AC": "HA", "BQ": "BQ", "OD": "OD" },
+  "_journaux": "Code journal du fichier -> code journal Pennylane. \"*\" = tous les autres. Un journal absent bloque ses écritures.",
+
+  "comptesTiers": "general",
+  "_comptesTiers": "general = compte général (411, 401…) ; auxiliaire = compte tiers du fichier quand il existe",
+  "comptes": {},
+  "comptesParPrefixe": {},
+  "_comptes": "Correspondances de comptes : exactes (\"411000\": \"411\") puis par préfixe (\"401\": \"401000\").",
+  "comptesForces": {},
+  "_comptesForces": "Si un numéro existe en plusieurs exemplaires dans Pennylane : \"numero\": { \"id\": … }",
+  "controleNomFichier": ""
+}
