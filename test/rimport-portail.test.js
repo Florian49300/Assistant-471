@@ -141,6 +141,8 @@ test('analyse : 3 écritures, journal OD sans correspondance bloqué', async () 
   assert.deepStrictEqual(r.json.pieces.map((p) => [p.journal, p.piece, p.statut]),
     [['VE', 'VT1', 'prête'], ['HA', 'AC7', 'prête'], ['OD', 'OD9', 'bloquée']]);
   assert.match(r.json.pieces[2].raisons.join(), /journal « OD » sans correspondance/);
+  assert.deepStrictEqual(r.json.pieces[0].ca, { ht: 10000, tva: 2000, ttc: 12000 }); // facture : 100 HT + 20 TVA
+  assert.deepStrictEqual(r.json.pieces[1].ca, { ht: 0, tva: 0, ttc: 0 }); // achat : hors CA
 });
 
 test('envoi sur deux journaux, puis doublons reconnus', async () => {

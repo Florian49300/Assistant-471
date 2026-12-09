@@ -38,6 +38,8 @@ test('lecture : section Mvt seule, une écriture par n° d\'écriture, comptes c
     ['411CARROSSERIEX', 158860, 0], ['7061', 0, 124383], ['7061', 0, 8000], ['44571009', 0, 26477],
   ]);
   assert.equal(r.resume.lignes, 7);
+  // Contrôle CA (comme l'Import caisse) : 7061 = ventes HT, 44571009 = TVA collectée
+  assert.deepEqual(r.pieces.map((p) => p.ca), [{ ht: 10000, tva: 2000, ttc: 12000 }, { ht: 132383, tva: 26477, ttc: 158860 }]);
   assert.deepEqual(r.resume.rapprochement.map((x) => x.fichier), [170860, 170860]);
 });
 

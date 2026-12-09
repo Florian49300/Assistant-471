@@ -151,9 +151,11 @@
     const parJ = {};
     r.pieces.forEach(p => { parJ[p.journal] = (parJ[p.journal] || 0) + 1; });
     const detailJ = Object.entries(parJ).map(([k, v]) => `${k} : ${v}`).join(' · ');
+    // Chiffre d'affaires importé (comme l'Import caisse) : ventes HT (comptes 7) + TVA collectée (4457), nets des avoirs
+    const ca = r.pieces.reduce((s, p) => ({ ht: s.ht + (p.ca?.ht || 0), tva: s.tva + (p.ca?.tva || 0), ttc: s.ttc + (p.ca?.ttc || 0) }), { ht: 0, tva: 0, ttc: 0 });
     $('chiffres').innerHTML = `<div class="chiffre ca">
-        <div class="ca-montants"><div><b>${euros(deb)}</b><span>Total débit = crédit importé</span></div></div>
-        <span class="ca-ttc">${r.resume?.lignes ?? '?'} lignes lues${r.resume?.lignesIgnorees ? ` (${r.resume.lignesIgnorees} à zéro ignorées)` : ''} · écritures par journal : ${echapper(detailJ || '—')}</span></div>` + [
+        <div class="ca-montants"><div><b>${euros(ca.ht)}</b><span>CA HT importé</span></div><div><b>${euros(ca.tva)}</b><span>TVA importée</span></div><div><b>${euros(ca.ttc)}</b><span>Total TTC</span></div></div>
+        <span class="ca-ttc">À rapprocher du journal des ventes du logiciel · ${r.resume?.lignes ?? '?'} lignes lues${r.resume?.lignesIgnorees ? ` (${r.resume.lignesIgnorees} à zéro ignorées)` : ''} · total débit ${euros(deb)} · écritures par journal : ${echapper(detailJ || '—')}</span></div>` + [
       [r.pieces.length, `écritures ${periode ? '· ' + periode : ''}`],
       [n('prête'), 'prêtes'], [n('bloquée'), 'bloquées'], [n('déjà envoyée'), 'déjà dans Pennylane'],
     ].map(([v, l]) => `<div class="chiffre"><b>${v}</b><span>${echapper(l)}</span></div>`).join('');
@@ -175,9 +177,10 @@
       return `<tr class="piece" data-i="${i}">
           <td><input type="checkbox" class="sel" data-cle="${echapper(p.cle)}" ${cochable ? '' : 'disabled'}></td>
           <td>${dateFr(p.date)}</td><td>${echapper(p.journal)}${p.journalSource && p.journalSource !== p.journal ? `<div class="aide" style="margin:0">fichier : ${echapper(p.journalSource)}</div>` : ''}</td><td>${echapper(p.piece)}</td><td>${echapper(p.libelle)}${notes}</td>
+          <td class="n">${euros(p.ca?.ttc || 0)}</td>
           <td class="n">${euros(p.totalDebit || 0)}</td>
           <td><span class="badge ${BADGES[p.statut] || ''}" id="statut-${i}">${echapper(p.statut)}</span></td></tr>
-        <tr class="detail" id="detail-${i}" hidden><td colspan="7"><table>
+        <tr class="detail" id="detail-${i}" hidden><td colspan="8"><table>
           <thead><tr><th>Compte</th><th>Libellé</th><th class="n">Débit</th><th class="n">Crédit</th></tr></thead>
           <tbody>${lignes}<tr><td></td><td><b>Total</b></td><td class="n"><b>${euros(p.totalDebit || 0)}</b></td><td class="n"><b>${euros(p.totalCredit || 0)}</b></td></tr></tbody>
         </table></td></tr>`;

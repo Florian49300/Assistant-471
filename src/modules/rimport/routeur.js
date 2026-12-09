@@ -46,7 +46,7 @@ const nomFichierDepuis = (req) => { try { return decodeURIComponent(req.headers[
 const publier = (p) => ({
   cle: p.cle, journal: p.journal, journalSource: p.journalSource, piece: p.piece, date: p.date, libelle: p.libelle,
   statut: p.statut, raisons: p.raisons || [], alertes: p.alertes || [], comptesACreer: p.comptesACreer || [],
-  totalDebit: p.totalDebit, totalCredit: p.totalCredit,
+  totalDebit: p.totalDebit, totalCredit: p.totalCredit, ca: p.ca || { ht: 0, tva: 0, ttc: 0 },
   lignes: (p.lignesPennylane || p.lignes).map((l) => ({
     compte: l.numeroPennylane || l.compte, libelle: l.libelleCompte, debit: l.debit, credit: l.credit,
   })),
