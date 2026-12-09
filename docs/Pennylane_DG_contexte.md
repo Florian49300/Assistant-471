@@ -74,6 +74,7 @@ Dernière mise à jour : 26/11/2026 · Florian, service informatique (informatiq
 | JESSI'FAIM | `jessifaim.json` | `ecritures-caisse` | « EXPORTCOMPTABLE…-JESSIFAIM.csv » | VE | oct. 2026 (import réel réussi le 03/11/2026) |
 | SOLAU | `solau.json` | `tableau-caisse` | « AAAA MM FCAISSECOMPTABLE.xlsx » | C1 | sept. 2026 (= tableau LCH, hors TVA) |
 | ROY FABRICE | `roy-fabrice.json` | `rapport-z` | « Report_….xls » (rapport financier récapitulatif 4Cloudoffice, Excel 97-2003) | C1 | nov. 2026 (lecture et totaux, sans envoi) |
+| LE GUIZ' BAR | `le-guiz-bar.json` | `ecritures-caisse` | « EXPP_….csv » (export comptable, séparateur `|`, sans en-tête) | CA | oct. 2026 (lecture et totaux, sans envoi) |
 
 ### 3.1 BDP
 
@@ -201,6 +202,14 @@ Dernière mise à jour : 26/11/2026 · Florian, service informatique (informatiq
 - **Novembre 2026** : 22 journées, toutes prêtes depuis le paramétrage des chèques et des « Autre » (09/12/2026).
   - Montants : CA HT 49 742,08 €, TVA 4 895,72 €, TTC 54 637,80 € (= total du rapport). Encaissements 66 668,20 € (dont chèque 96,00 € et « Autre » 474,80 € en 471000000), règlements de clients différés 12 030,40 €.
 
+### 3.7 LE GUIZ' BAR (bar-tabac, export « EXPP »)
+
+- **Fichier** : `EXPP_01-10-2026_31-10-2026_02-12-2026.csv`, encodage Windows, séparateur `|`, pas d'en-tête. Une ligne par compte et par journée : journal (CA), date JJMMAAAA, n° de journée, compte (6 chiffres), débit, crédit, libellé.
+- **Comptes** : ceux du fichier sont déjà les bons ; ils sont repris tels quels et **complétés à 9 caractères** par des zéros (`"reprendreComptes": true`, `"longueurComptes": 9`) : 707320 → 707320000, 445710 → 445710000, 580002 → 580002000, 467010 → 467010000, etc. Le taux de TVA vient du libellé (Bar 10 %, TVA 20 %…).
+- **Écriture** : une par journée, journal CA, pièce « 10/1 » (mois/jour), libellé « CAISSE 01/10/2026 ».
+- **Contrôles** : ventes HT = comptes 7, TVA = 4457, les autres lignes (467 tabac / jeux / loto, 580 règlements, 530) en encaissements ; rapprochement avec le total du fichier. Écarts : règle commune (658 / 758 / 471000000).
+- **Octobre 2026** : 27 journées, toutes équilibrées et prêtes ; total 45 544,78 € au débit et au crédit ; CA HT 8 705,13 €, TVA 1 592,67 €.
+
 ### 3.5 HHM PERFORMANCE (factures, pas une caisse)
 
 - **Fichier** : export du logiciel de facturation. CSV `;` en UTF-8, **sans en-tête** : date ; journal ; compte ; libellé ; pièce `26-09-3820` ; montant ; sens D/C.
@@ -260,6 +269,7 @@ Dernière mise à jour : 26/11/2026 · Florian, service informatique (informatiq
 - [ ] **COTE PISTE** : premier envoi d'une journée (journal C1). Vérifier 658, 758 et 471000000 dans le dossier.
 - [ ] **SOLAU** : premier envoi d'une journée (journal C1). Vérifier les comptes 53100000, 411DIFFERE, 701… et 658 / 758 dans le dossier.
 - [ ] **HHM PERFORMANCE** : vérifier que 411001, 706020, 70603 et 44571009 existent, puis envoyer une facture.
+- [ ] **LE GUIZ' BAR** : vérifier dans Pennylane que les comptes à 9 caractères existent (707320000, 707110000, 707120000, 707112000, 707220000, 707720000, 708231000, 445710000, 467010000 à 467086000, 580001000 à 580003000, 530000000) ; premier envoi d'une journée.
 - [ ] **ROY FABRICE** : vérifier que 707701, 707702, 707, 5118, 530, 5112, 5114, 411000001 et 658 / 758 / 471000000 existent ; premier envoi d'une journée.
 - [ ] **Facultatif** : renseigner `nomPennylane` dans chaque fiche (alerte si la clé ouvre un autre dossier) et le nom du logiciel de caisse de JESSI'FAIM.
 - [ ] Après chaque changement : mettre à jour ce fichier et, si les écrans changent, la procédure PDF.
@@ -272,3 +282,4 @@ Dernière mise à jour : 26/11/2026 · Florian, service informatique (informatiq
 | 03/11/2026 | JESSI'FAIM (premier import réel réussi), procédure PDF, COTE PISTE, SOLAU (lecteur Excel), case CA, règle des écarts 658 / 758 / 471, HHM PERFORMANCE |
 | 20/11/2026 | BDP : ventes en 706110000 / 706120000 / 706130000. Choix automatique entre exemplaires identiques d'un compte Pennylane |
 | 26/11/2026 | Fichier de contexte refondu |
+| 09/12/2026 | ROY FABRICE (rapport Z 4Cloudoffice .xls) et LE GUIZ' BAR (export EXPP, comptes complétés à 9 caractères) |

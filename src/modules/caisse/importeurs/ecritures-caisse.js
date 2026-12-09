@@ -41,7 +41,7 @@ function lireDate(v) {
   const s = String(v ?? '').trim();
   let m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
   if (m) return `${m[1]}-${m[2]}-${m[3]}`;
-  m = s.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2}|\d{4})\b/);
+  m = s.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2}|\d{4})\b/) || s.match(/^(\d{2})(\d{2})(\d{4})$/);   // … ou JJMMAAAA (EXPP)
   if (!m) return null;
   const a = m[3].length === 2 ? `20${m[3]}` : m[3];
   const jj = m[1].padStart(2, '0'), mm = m[2].padStart(2, '0');
@@ -87,7 +87,7 @@ function lireLignesFixes(lignes, pos) {
 
 function lireLignes(texte, config = {}) {
   const premiere = texte.replace(/^﻿/, '').split(/\r?\n/, 1)[0];
-  const sep = premiere.includes('\t') ? '\t' : ';';
+  const sep = config.separateur || (premiere.includes('\t') ? '\t' : ';');
   const lignes = lireCsv(texte, sep).filter(l => l.some(c => c.trim() !== ''));
   if (config.colonnesFixes) {
     if (!lignes.length) throw new Error('fichier vide');
@@ -135,6 +135,12 @@ function traduireCompte(code, config) {
   return prefixes.length ? config.comptesParPrefixe[prefixes[0]] : null;
 }
 const tableDirecte = config => !!(config.comptes || config.comptesParPrefixe);
+// « longueurComptes » : comptes complétés à droite par des zéros (707320 -> 707320000 pour 9 caractères)
+const completerCompte = (code, config) => {
+  const n = Number(config.longueurComptes) || 0;
+  const c = String(code).trim();
+  return n && c.length < n ? c.padEnd(n, '0') : c;
+};
 
 function masse(compteCaisse) {
   return compteCaisse.startsWith('7') ? 'Ventes HT' : compteCaisse.startsWith('4457') ? 'TVA collectée' : 'Encaissements';
@@ -176,7 +182,11 @@ function parser(texte, config, options = {}) {
       let compte = null;
       let taux = null;                                             // taux de la ligne : sert à choisir le bon compte Pennylane
       const direct = traduireCompte(l.compte, config);
-      if (direct) {
+      if (config.reprendreComptes) {
+        // Comptes du fichier repris tels quels (déjà ceux du dossier), complétés par des zéros (« longueurComptes »)
+        compte = completerCompte(direct || l.compte, config);
+        if (l.compte.startsWith('7') || l.compte.startsWith('4457')) taux = tauxLigne(l);
+      } else if (direct) {
         compte = direct;
         if (l.compte.startsWith('7') || l.compte.startsWith('4457')) taux = tauxLigne(l);
       } else if (tableDirecte(config) && !config.ventesParTaux && !config.comptesCaisse?.[l.compte]) {
@@ -194,6 +204,7 @@ function parser(texte, config, options = {}) {
         if (!compte) anomalies.push(`compte de caisse « ${l.compte} – ${l.libelle} » non paramétré (${fmt(l.debit || l.credit)} €)`);
       }
       if (!compte) continue;
+      if (!config.reprendreComptes) compte = completerCompte(compte, config);
       lignesEcr.push({
         compte,
         libelleCompte: config.comptesCaisse?.[l.compte]?.libelle || nettoyerLibelle(l.libelle),
@@ -279,5 +290,5 @@ module.exports = {
       },
     };
   },
-  parser, rapprocher, tauxDepuisLibelle, nettoyerLibelle, lireDate, remplir, traduireCompte,
+  parser, rapprocher, tauxDepuisLibelle, nettoyerLibelle, lireDate, remplir, traduireCompte, completerCompte,
 };

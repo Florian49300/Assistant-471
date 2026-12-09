@@ -1,0 +1,32 @@
+{
+  "id": "le-guiz-bar",
+  "nom": "LE GUIZ' BAR",
+  "importeur": "ecritures-caisse",
+  "nomPennylane": "",
+  "logicielCaisse": "export comptable « EXPP_JJ-MM-AAAA_JJ-MM-AAAA_….csv » (séparateur |, sans en-tête)",
+  "journal": "CA",
+  "journalCaisse": "CA",
+  "motifNomFichier": "EXPP",
+
+  "_fichier": "Une ligne par compte et par journée : journal | date JJMMAAAA | 000001 | 000063 | n° de journée | compte | débit | crédit | libellé | …",
+  "separateur": "|",
+  "colonnesFixes": { "journal": 0, "date": 1, "piece": 4, "compte": 5, "debit": 6, "credit": 7, "libelle": 8 },
+
+  "_comptes": "Les comptes de la caisse sont déjà ceux du dossier : ils sont repris tels quels et complétés à 9 caractères par des zéros (707320 -> 707320000, 445710 -> 445710000, 580002 -> 580002000).",
+  "reprendreComptes": true,
+  "longueurComptes": 9,
+
+  "_pieces": "Une écriture par journée de caisse. Pièce « 10/1 » (mois/jour), libellé « CAISSE 01/10/2026 ».",
+  "formatPiece": "{m}/{j}",
+  "libellePiece": "CAISSE {jj}/{mm}/{aaaa}",
+  "libelleControle": "à rapprocher des Z",
+
+  "_ecarts": "Les journées du fichier sont équilibrées. En cas d'écart : moins de 1 € en 658 / 758, 1 € et plus en 471000000 (règle commune).",
+  "petitsEcarts": {
+    "seuilCentimes": 100,
+    "compteManque":   { "compte": "658000000", "libelle": "Ecart de caisse" },
+    "compteExcedent": { "compte": "758000000", "libelle": "Ecart de caisse" }
+  },
+  "compteEcart": { "compte": "471000000", "libelle": "Ecart de caisse" },
+  "comptesForces": {}
+}

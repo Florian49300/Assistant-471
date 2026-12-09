@@ -304,6 +304,7 @@ DEMO=1 npm start      # http://localhost:8000, mot de passe « demo »
 | 25/11/2026 | V6 : **brique TVS 2026** (calcul CO₂ + polluants, parc, JSON/CSV), validée sur les 8 cas de référence |
 | 26/11/2026 | V7 : **brique Import caisse** (ex-Pennylane DG) intégrée sous `/caisse` : connexion Microsoft, CSRF, journal nominatif ; 100 tests |
 | 08/12/2026 | V8 : **brique Rimport** (reprise d'écritures Ciel / Sage : FEC + export paramétré, multi-journaux, doublons par pièce + date) ; aucun client paramétré pour l'instant ; 112 tests |
+| 09/12/2026 | V8.6 : Import caisse, **société LE GUIZ' BAR** (export EXPP, séparateur `|`, dates JJMMAAAA, comptes complétés à 9 caractères) ; 132 tests |
 | 09/12/2026 | V8.5 : ROY FABRICE, chèques en 511200000 et colonne « Autre » en 471000000 : novembre entièrement prêt |
 | 09/12/2026 | V8.4 : Import caisse, **société ROY FABRICE** (rapport Z 4Cloudoffice en .xls) ; lecteur .xls maison `lib/xls.js` ; 127 tests |
 | 09/12/2026 | V8.3 : Rimport, synthèse **CA HT / TVA / TTC**, comme l'Import caisse (sans colonne CA TTC) ; scripts versionnés (`?v=`) pour éviter l'ancien script en cache après un déploiement |
