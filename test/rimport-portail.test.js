@@ -28,11 +28,18 @@ const faux = http.createServer((req, res) => {
     const p = url.pathname.replace('/api/external/v2', '');
     if (p === '/me') return json(200, { company: { id: 7, name: 'SARL TEST REPRISE' } });
     if (p === '/journals') return json(200, { items: JOURNAUX, has_more: false });
-    if (p === '/ledger_accounts') return json(200, { items: comptes, has_more: false });
+    if (p === '/ledger_accounts' && req.method === 'GET') return json(200, { items: comptes, has_more: false });
     if (p === '/ledger_entries' && req.method === 'GET') {
       const f = JSON.parse(url.searchParams.get('filter') || '[]');
       const jid = Number((f.find((x) => x.field === 'journal_id') || {}).value);
       return json(200, { items: ecritures.filter((e) => e.journal_id === jid), has_more: false });
+    }
+    if (p === '/ledger_accounts' && req.method === 'POST') {
+      if (process.env.FAUX_REFUS_COMPTES === '1') return json(403, { error: 'Access to this resource requires scope "ledger".' });
+      const c = JSON.parse(corps);
+      const cree = { id: 900 + comptes.length, number: c.number, label: c.label };
+      comptes.push(cree);
+      return json(201, cree);
     }
     if (p === '/ledger_entries' && req.method === 'POST') {
       const e = JSON.parse(corps);
@@ -67,6 +74,10 @@ test.before(async () => {
   const dossier = fs.mkdtempSync(path.join(os.tmpdir(), 'rimport-clients-'));
   fs.writeFileSync(path.join(dossier, 'test-fec.json'), JSON.stringify({
     id: 'test-fec', nom: 'SARL TEST REPRISE', logiciel: 'Sage 100', format: 'fec', journaux: { VT: 'VE', AC: 'HA' }, nomPennylane: 'SARL TEST REPRISE',
+  }));
+  fs.writeFileSync(path.join(dossier, 'test-creation.json'), JSON.stringify({
+    id: 'test-creation', nom: 'SARL TEST CREATION', format: 'fec', journaux: { VT: 'VE', AC: 'HA' },
+    comptesTiers: 'auxiliaire', creationComptes: { prefixes: ['411'], majuscules: true },
   }));
   Object.assign(process.env, {
     DEMO: '1', APP_PASSWORD: 'mdp-test', RIMPORT_CLIENTS_DIR: dossier,
@@ -111,7 +122,7 @@ test('accès réservé, tuile sur l\'accueil, liste des clients', async () => {
   assert.match(html, /Rimport · Reprise d'écritures Ciel \/ Sage/);
   assert.match(html, /\/static\/rimport\/app\.js/);
   const c = await appel('/rimport/api/societes');
-  assert.deepStrictEqual(c.json.map((x) => [x.id, x.journal]), [['test-fec', 'VE, HA']]);
+  assert.deepStrictEqual(c.json.map((x) => [x.id, x.journal]), [['test-creation', 'VE, HA'], ['test-fec', 'VE, HA']]);
 });
 
 test('connexion Pennylane : dossier et journaux contrôlés', async () => {
@@ -154,4 +165,41 @@ test('journal d\'activité nominatif, sans la clé', () => {
   assert.strictEqual(envoi.envoyees, 2);
   assert.strictEqual(envoi.montant_debit_euros, 170);
   assert.ok(!journal.some((l) => l.includes(CLE)));
+});
+
+// Même fichier avec comptes clients auxiliaires : 411DUPONT n'existe pas dans Pennylane
+const FEC_AUX = FEC.replace('\t411000\tClients\t\t\tF001', '\t411000\tClients\t411DUPONT\tDupont Jean\tF001').replace(/F001/g, 'F101').replace(/\t1\t20261005/g, '\t101\t20261005');
+
+test('compte client absent : refus si la clé n\'a pas le droit de créer des comptes', async () => {
+  process.env.FAUX_REFUS_COMPTES = '1';
+  const an = await appel('/rimport/api/analyser?societe=test-creation', { methode: 'POST', cle: CLE, corps: FEC_AUX, entetes: entetesFichier });
+  assert.deepStrictEqual(an.json.comptesACreer, [{ number: '411DUPONT', label: 'DUPONT JEAN', ecritures: 1 }]);
+  assert.strictEqual(an.json.pieces[0].statut, 'prête');
+  const sel = encodeURIComponent(JSON.stringify(['VE|VT101|2026-10-05']));
+  const r = await appel('/rimport/api/envoyer?societe=test-creation', { methode: 'POST', cle: CLE, corps: FEC_AUX, entetes: { ...entetesFichier, 'X-Selection': sel } });
+  assert.strictEqual(r.statut, 200);
+  assert.deepStrictEqual(r.json.comptesCrees, []);
+  assert.match(r.json.comptesEnEchec[0].message, /droit/);
+  assert.deepStrictEqual(r.json.resultats.map((x) => [x.piece, x.ok]), [['VT101', false]]);
+  assert.ok(!ecritures.some((e) => e.piece_number === 'VT101'));
+  delete process.env.FAUX_REFUS_COMPTES;
+});
+
+test('compte client absent : créé à l\'envoi, puis l\'écriture part sur ce compte', async () => {
+  const sel = encodeURIComponent(JSON.stringify(['VE|VT101|2026-10-05']));
+  const r = await appel('/rimport/api/envoyer?societe=test-creation', { methode: 'POST', cle: CLE, corps: FEC_AUX, entetes: { ...entetesFichier, 'X-Selection': sel } });
+  assert.strictEqual(r.statut, 200, JSON.stringify(r.json));
+  assert.deepStrictEqual(r.json.comptesCrees.map((c) => [c.number, c.label]), [['411DUPONT', 'DUPONT JEAN']]);
+  assert.deepStrictEqual(r.json.resultats.map((x) => [x.piece, x.ok]), [['VT101', true]]);
+  const postCompte = recus.filter((x) => x.methode === 'POST' && x.chemin.endsWith('/ledger_accounts')).pop();
+  assert.deepStrictEqual(JSON.parse(postCompte.corps), { number: '411DUPONT', label: 'DUPONT JEAN' });
+  const ecr = JSON.parse(recus.filter((x) => x.methode === 'POST' && x.chemin.endsWith('/ledger_entries')).pop().corps);
+  const nouveau = comptes.find((c) => c.number === '411DUPONT');
+  assert.strictEqual(ecr.ledger_entry_lines[0].ledger_account_id, nouveau.id);
+  // analyse suivante : plus rien à créer
+  const an = await appel('/rimport/api/analyser?societe=test-creation', { methode: 'POST', cle: CLE, corps: FEC_AUX, entetes: entetesFichier });
+  assert.deepStrictEqual(an.json.comptesACreer, []);
+  const l = journal.filter((x) => x.startsWith('{"journal"')).map((x) => JSON.parse(x)).filter((x) => x.journal === 'envoi_pennylane').pop();
+  assert.strictEqual(l.comptes_crees, 1);
+  assert.ok(!journal.some((x) => x.includes('411DUPONT')), 'pas de nom de client dans le journal');
 });

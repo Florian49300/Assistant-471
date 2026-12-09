@@ -77,6 +77,8 @@ function client(cle, { companyId, fetchImpl = fetch } = {}) {
       ]),
     }),
     creerEcriture: corps => appel('POST', '/ledger_entries', { corps }),
+    // Utilisé par Rimport (création des comptes clients absents) ; scope ledger_accounts:all
+    creerCompte: corps => appel('POST', '/ledger_accounts', { corps }),
   };
 }
 

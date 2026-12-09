@@ -41,19 +41,41 @@ test('lecture : section Mvt seule, une écriture par n° d\'écriture, comptes c
   assert.deepEqual(r.resume.rapprochement.map((x) => x.fichier), [170860, 170860]);
 });
 
-test('Pennylane : prêtes si les comptes existent ; compte client absent = bloquée avec le numéro', async () => {
+test('Pennylane : prêtes si les comptes existent', async () => {
   const comptes = ['411DUPONTJ', '411CARROSSERIEX', '44571009', '7061'].map((n, i) => ({ id: i + 1, number: n }));
-  const ref = { journaux: [{ id: 5, code: 'VT', label: 'Ventes' }], comptes };
   const r = imp.importer(EXEMPLE, client);
   controler(r.pieces);
-  await preparer(r.pieces, client, ref, { ecrituresJournal: async () => [] });
-  assert.deepEqual(r.pieces.map((p) => p.statut), ['prête', 'prête']);
+  const p = await preparer(r.pieces, client, { journaux: [{ id: 5, code: 'VT' }], comptes }, { ecrituresJournal: async () => [] });
+  assert.deepEqual(r.pieces.map((x) => x.statut), ['prête', 'prête']);
+  assert.deepEqual(p.comptesACreer, []);
+});
 
+test('compte client 411 absent : écriture prête, compte à créer avec le nom de la section Tiers', async () => {
+  const comptes = ['44571009', '7061'].map((n, i) => ({ id: i + 1, number: n }));
+  const r = imp.importer(EXEMPLE, client);
+  controler(r.pieces);
+  const p = await preparer(r.pieces, client, { journaux: [{ id: 5, code: 'VT' }], comptes }, { ecrituresJournal: async () => [] });
+  assert.deepEqual(r.pieces.map((x) => [x.statut, x.comptesACreer]), [['prête', ['411DUPONTJ']], ['prête', ['411CARROSSERIEX']]]);
+  // nom pris dans la section Tiers (colonne 5) ; à défaut (pas de ligne Tiers), libellé de l'écriture
+  assert.deepEqual(p.comptesACreer, [
+    { number: '411DUPONTJ', label: 'DUPONT JEAN', ecritures: 1 },
+    { number: '411CARROSSERIEX', label: 'CARROSSERIE EXEMPLE', ecritures: 1 },
+  ]);
+  assert.match(r.pieces[0].alertes.join(), /411DUPONTJ absent de Pennylane : il sera créé à l'envoi/);
+});
+
+test('sans l\'option creationComptes, ou pour un autre compte que 411 : bloquée', async () => {
+  const sansOption = { ...client, creationComptes: undefined };
+  const r = imp.importer(EXEMPLE, sansOption);
+  controler(r.pieces);
+  await preparer(r.pieces, sansOption, { journaux: [{ id: 5, code: 'VT' }], comptes: [{ id: 1, number: '44571009' }, { id: 2, number: '7061' }] }, { ecrituresJournal: async () => [] });
+  assert.equal(r.pieces[1].statut, 'bloquée');
+  assert.match(r.pieces[1].raisons.join(), /411CARROSSERIEX absent de Pennylane/);
   const r2 = imp.importer(EXEMPLE, client);
   controler(r2.pieces);
-  await preparer(r2.pieces, client, { ...ref, comptes: comptes.filter((c) => c.number !== '411CARROSSERIEX') }, { ecrituresJournal: async () => [] });
-  assert.equal(r2.pieces[1].statut, 'bloquée');
-  assert.match(r2.pieces[1].raisons.join(), /411CARROSSERIEX absent de Pennylane/);
+  await preparer(r2.pieces, client, { journaux: [{ id: 5, code: 'VT' }], comptes: [{ id: 1, number: '44571009' }, { id: 3, number: '411DUPONTJ' }, { id: 4, number: '411CARROSSERIEX' }] }, { ecrituresJournal: async () => [] });
+  assert.equal(r2.pieces[0].statut, 'bloquée'); // 7061 absent : jamais créé automatiquement
+  assert.match(r2.pieces[0].raisons.join(), /7061 absent de Pennylane/);
 });
 
 test('vrai fichier TECHNICAR 49 (facultatif)', { skip: !process.env.FICHIER_TECHNICAR }, () => {

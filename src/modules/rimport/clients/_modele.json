@@ -35,5 +35,10 @@
   "_comptes": "Correspondances de comptes : exactes (\"411000\": \"411\") puis par préfixe (\"401\": \"401000\").",
   "comptesForces": {},
   "_comptesForces": "Si un numéro existe en plusieurs exemplaires dans Pennylane : \"numero\": { \"id\": … }",
-  "controleNomFichier": ""
+  "controleNomFichier": "",
+
+  "tiers": { "section": "Tiers", "colonnes": { "compte": 1, "nom": 2 } },
+  "_tiers": "Facultatif : section du fichier qui donne le nom de chaque tiers (positions des colonnes compte et nom), utilisé comme libellé des comptes créés. Sans section Tiers, le libellé du compte du fichier ou celui de l'écriture est utilisé.",
+  "creationComptes": { "prefixes": ["411"], "majuscules": true },
+  "_creationComptes": "Facultatif : les comptes absents de Pennylane commençant par ces préfixes sont créés à l'envoi, après confirmation (pour un 411 ou un 401, Pennylane crée aussi la fiche client ou fournisseur). La clé API du client doit avoir le droit d'écriture sur les comptes (ledger_accounts). Retirer la rubrique pour bloquer à la place."
 }

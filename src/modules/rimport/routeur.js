@@ -45,7 +45,7 @@ const nomFichierDepuis = (req) => { try { return decodeURIComponent(req.headers[
 // Ce qui part vers le navigateur (pas de données internes inutiles) — repris de server.js
 const publier = (p) => ({
   cle: p.cle, journal: p.journal, journalSource: p.journalSource, piece: p.piece, date: p.date, libelle: p.libelle,
-  statut: p.statut, raisons: p.raisons || [], alertes: p.alertes || [],
+  statut: p.statut, raisons: p.raisons || [], alertes: p.alertes || [], comptesACreer: p.comptesACreer || [],
   totalDebit: p.totalDebit, totalCredit: p.totalCredit,
   lignes: (p.lignesPennylane || p.lignes).map((l) => ({
     compte: l.numeroPennylane || l.compte, libelle: l.libelleCompte, debit: l.debit, credit: l.credit,
@@ -91,7 +91,7 @@ module.exports = function creerRouteur(ctx, options = {}) {
   }
 
   // Analyse d'un fichier : transformation + contrôles hors ligne, puis contrôles Pennylane si une clé est fournie
-  async function analyser(societe, buffer, nomFichier, cle) {
+  async function analyser(societe, buffer, nomFichier, cle, { forcerReferentiel = false } = {}) {
     if (!buffer || !buffer.length) throw new ErreurHttp(400, 'Fichier vide');
     let res;
     try { res = importeur.importer(buffer, societe, { nomFichier }); }
@@ -100,7 +100,7 @@ module.exports = function creerRouteur(ctx, options = {}) {
     let pennylane = null;
     if (cle) {
       const api = client(cle, { companyId: societe.pennylaneCompanyId });
-      const ref = await referentiel(api, cle, { id: `rimport:${societe.id}` });
+      const ref = await referentiel(api, cle, { id: `rimport:${societe.id}` }, { forcer: forcerReferentiel });
       pennylane = await preparer(res.pieces, societe, ref, api);
       pennylane.api = api;
     }
@@ -155,11 +155,13 @@ module.exports = function creerRouteur(ctx, options = {}) {
     journal(req, 'analyse', {
       outil: 'rimport', client: societe.id, fichier: nomFichier.slice(0, 150) || null, mode: a.pennylane ? 'pennylane' : 'hors-ligne',
       pieces: a.pieces.length, pretes: compte('prête'), bloquees: compte('bloquée'), deja_envoyees: compte('déjà envoyée'),
+      comptes_a_creer: a.pennylane ? a.pennylane.comptesACreer.length : 0,
     });
     res.json({
       mode: a.pennylane ? 'pennylane' : 'hors-ligne',
       resume: a.resume,
       alertesGlobales: (a.pennylane && a.pennylane.alertesGlobales) || [],
+      comptesACreer: a.pennylane ? a.pennylane.comptesACreer : [],
       pieces: a.pieces.map(publier),
     });
   });
@@ -174,8 +176,34 @@ module.exports = function creerRouteur(ctx, options = {}) {
     if (!selection.size) throw new ErreurHttp(400, 'Aucune pièce sélectionnée');
     const nomFichier = nomFichierDepuis(req);
     // Le fichier est ré-analysé et re-contrôlé côté serveur : on n'envoie que des pièces « prêtes » à cet instant
-    const a = await analyser(societe, req.body, nomFichier, cle);
-    const aEnvoyer = a.pieces.filter((p) => selection.has(p.cle) && p.statut === 'prête');
+    let a = await analyser(societe, req.body, nomFichier, cle, { forcerReferentiel: true });
+
+    // 1. Comptes absents à créer (option creationComptes de la fiche), seulement ceux des écritures sélectionnées
+    const besoin = new Set();
+    a.pieces.filter((p) => selection.has(p.cle) && p.statut === 'prête').forEach((p) => (p.comptesACreer || []).forEach((n) => besoin.add(n)));
+    const comptesCrees = [], comptesEnEchec = [];
+    for (const c of a.pennylane.comptesACreer.filter((x) => besoin.has(x.number))) {
+      try {
+        const cree = await a.pennylane.api.creerCompte({ number: c.number, label: c.label });
+        comptesCrees.push({ number: c.number, label: c.label, id: cree && cree.id });
+      } catch (e) {
+        const msg = e.statut === 403
+          ? "la clé API n'a pas le droit de créer des comptes (droit « ledger_accounts » en écriture à ajouter sur la clé)"
+          : e instanceof ErreurPennylane ? e.message : 'erreur inattendue';
+        comptesEnEchec.push({ number: c.number, message: msg });
+        if (e.statut === 401 || e.statut === 403) {
+          besoin.forEach((n) => { if (n !== c.number && !comptesCrees.some((x) => x.number === n) && !comptesEnEchec.some((x) => x.number === n)) comptesEnEchec.push({ number: n, message: msg }); });
+          break;
+        }
+      }
+    }
+    // 2. Après création : nouvelle analyse avec le plan comptable à jour
+    if (comptesCrees.length) a = await analyser(societe, req.body, nomFichier, cle, { forcerReferentiel: true });
+
+    const enEchec = new Map(comptesEnEchec.map((x) => [x.number, x.message]));
+    const aEnvoyer = a.pieces.filter((p) => selection.has(p.cle) && p.statut === 'prête' && !(p.comptesACreer || []).length);
+    const sansCompte = a.pieces.filter((p) => selection.has(p.cle) && p.statut === 'prête' && (p.comptesACreer || []).length)
+      .map((p) => ({ cle: p.cle, piece: p.piece, ok: false, message: `non envoyée : compte ${p.comptesACreer.join(', ')} non créé – ${p.comptesACreer.map((n) => enEchec.get(n) || 'création non faite').join(' ; ')}` }));
     const ignorees = a.pieces.filter((p) => selection.has(p.cle) && p.statut !== 'prête')
       .map((p) => ({ cle: p.cle, piece: p.piece, ok: false, message: `non envoyée : ${p.statut}${p.raisons && p.raisons.length ? ' – ' + p.raisons.join(' ; ') : ''}` }));
     let resultats;
@@ -186,12 +214,13 @@ module.exports = function creerRouteur(ctx, options = {}) {
       const montant = aEnvoyer.filter((p) => ok.some((x) => x.cle === p.cle)).reduce((s, p) => s + (p.totalDebit || 0), 0);
       journal(req, 'envoi_pennylane', {
         outil: 'rimport', client: societe.id, fichier: nomFichier.slice(0, 150) || null,
-        demandees: selection.size, envoyees: ok.length, echecs: (resultats ? resultats.length - ok.length : aEnvoyer.length) + ignorees.length,
+        comptes_crees: comptesCrees.length, comptes_en_echec: comptesEnEchec.length,
+        demandees: selection.size, envoyees: ok.length, echecs: (resultats ? resultats.length - ok.length : aEnvoyer.length) + ignorees.length + sansCompte.length,
         pieces: ok.map((x) => x.piece).slice(0, 60), montant_debit_euros: Math.round(montant) / 100,
         interrompu: !resultats,
       });
     }
-    res.json({ resultats: [...resultats, ...ignorees] });
+    res.json({ resultats: [...resultats, ...sansCompte, ...ignorees], comptesCrees, comptesEnEchec });
   });
 
   r.use('/api', (req, res) => res.status(404).json({ erreur: 'Introuvable' }));

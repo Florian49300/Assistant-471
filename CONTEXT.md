@@ -129,6 +129,15 @@ Cette brique **reprend dans Pennylane les écritures** exportées du logiciel du
 |---|---|---|---|---|---|
 | TECHNICAR 49 | `technicar-49.json` | export « Rimport » `.txt` à sections (`##Section Mvt`, `Tiers`, `Jnl`), tabulé, Windows-1252 ; seule la section **Mvt** est lue | VT → VT | 44571300 → **44571009** ; 70230000 et 706100 → **7061** ; comptes clients 411xxx repris tels quels (ils doivent exister dans Pennylane) | exemple fictif + extrait du fichier de nov. 2026 (lecture, sans envoi) |
 
+**Création des comptes absents** (option `creationComptes` de la fiche, activée pour TECHNICAR 49 sur les comptes `411`) :
+
+- À l'analyse, un compte client absent de Pennylane **ne bloque pas** l'écriture. La page liste « N compte(s) absent(s) seront créés à l'envoi », avec numéro, nom et nombre d'écritures.
+- Le nom vient de la section **Tiers** du fichier (colonne 5, sinon 2), à défaut du libellé du compte ou de l'écriture. Il est mis en majuscules, comme « 411LITOU – LITOU JEAN PAUL ».
+- À l'envoi, après confirmation (la boîte de confirmation cite les comptes), l'outil crée **seulement les comptes des écritures cochées** (`POST /ledger_accounts`). Pour un 411, Pennylane crée aussi la fiche client. L'outil relit ensuite le plan comptable et envoie les écritures.
+- Si la clé n'a pas le **droit d'écriture sur les comptes** (`ledger_accounts`), rien n'est créé, les écritures concernées ne partent pas et la raison est affichée.
+- Seuls les préfixes listés dans la fiche sont créés. Un compte d'un autre préfixe (7061, 44571009…) ou ambigu bloque toujours.
+- Le journal compte les comptes créés (`comptes_crees`) sans citer les noms de clients.
+
 Pour TECHNICAR 49, une écriture correspond à un n° d'écriture (1re colonne). Elle porte le n° de facture (`F14487`) et le nom du client comme libellé, sur chaque ligne, comme dans l'écriture Pennylane d'exemple F14225.
 
 **Ajouter un client** : **à partir d'un exemple de son export** (une période complète) et de la liste des journaux de son dossier Pennylane.
@@ -294,6 +303,7 @@ DEMO=1 npm start      # http://localhost:8000, mot de passe « demo »
 | 25/11/2026 | V6 : **brique TVS 2026** (calcul CO₂ + polluants, parc, JSON/CSV), validée sur les 8 cas de référence |
 | 26/11/2026 | V7 : **brique Import caisse** (ex-Pennylane DG) intégrée sous `/caisse` : connexion Microsoft, CSRF, journal nominatif ; 100 tests |
 | 08/12/2026 | V8 : **brique Rimport** (reprise d'écritures Ciel / Sage : FEC + export paramétré, multi-journaux, doublons par pièce + date) ; aucun client paramétré pour l'instant ; 112 tests |
+| 09/12/2026 | V8.2 : Rimport, **création automatique des comptes clients 411 absents** à l'envoi (noms de la section Tiers), après confirmation ; 120 tests |
 | 09/12/2026 | V8.1 : Rimport, **1er client TECHNICAR 49** (fichiers à sections `##Section Mvt`) ; comptes auxiliaires jusqu'à 20 caractères acceptés (ex. 411GRIMAULTCA) ; 116 tests |
 
 ## 9. Ajouter une brique
@@ -311,7 +321,7 @@ Le libellé du pôle sur l'accueil se règle avec la variable `PORTAIL_POLE` (d�
 ## 10. Points ouverts et pistes
 
 - **Rimport** : paramétrer les clients un par un à partir de leur export, puis faire un premier envoi d'une seule écriture par client.
-- **Rimport TECHNICAR 49** : confirmer que 70230000 va bien en 7061, et vérifier que les comptes clients 411xxx du fichier existent dans Pennylane. Les comptes absents bloquent leurs factures. Piste : créer automatiquement les 411 manquants à partir de la section Tiers, ce qui demande une clé avec droit d'écriture sur les comptes.
+- **Rimport TECHNICAR 49** : confirmer que 70230000 va bien en 7061. Vérifier que la clé API du dossier a le droit d'écriture sur les comptes (`ledger_accounts`), nécessaire pour créer les 411 absents. Contrôler dans Pennylane le premier compte créé (libellé, fiche client).
 
 - **Import caisse** : premier envoi réel depuis `/caisse`, puis arrêt de l'ancien service `pennylane-dg` et archivage de son dépôt. Les tâches par société restent celles de `docs/Pennylane_DG_contexte.md` §6 (BDP, COTE PISTE, SOLAU, HHM).
 

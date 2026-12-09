@@ -135,6 +135,12 @@
     const g = [];
     if (r.mode === 'hors-ligne') g.push('<div class="etat info">Analyse hors ligne : connectez-vous à Pennylane pour contrôler le journal, les comptes et les doublons, puis relancez l\'analyse.</div>');
     for (const a of r.alertesGlobales) g.push(`<div class="etat ko">${echapper(a)}</div>`);
+    etat.comptesACreer = r.comptesACreer || [];
+    if (etat.comptesACreer.length) {
+      g.push(`<div class="etat info"><b>${etat.comptesACreer.length} compte(s) absent(s) de Pennylane seront créés à l'envoi</b>, uniquement pour les écritures cochées
+        (pour un compte client 411, Pennylane crée aussi la fiche client) :
+        <ul class="alertes">${etat.comptesACreer.map(c => `<li>${echapper(c.number)} – ${echapper(c.label)} <span class="aide">(${c.ecritures} écriture${c.ecritures > 1 ? 's' : ''})</span></li>`).join('')}</ul></div>`);
+    }
     $('alertes-globales').innerHTML = g.join('');
 
     const n = st => r.pieces.filter(p => p.statut === st).length;
@@ -221,8 +227,11 @@
     const sel = selection();
     const total = etat.pieces.filter(p => sel.includes(p.cle)).reduce((s, p) => s + p.totalDebit, 0);
     const jx = [...new Set(etat.pieces.filter(p => sel.includes(p.cle)).map(p => p.journal))].join(', ');
+    const aCreer = [...new Set(etat.pieces.filter(p => sel.includes(p.cle)).flatMap(p => p.comptesACreer || []))];
     $('texte-confirmation').innerHTML = `Créer <b>${sel.length} écriture(s)</b> pour <b>${euros(total)}</b> (débit) dans le(s) journal(aux)
-      <b>${echapper(jx)}</b> du dossier <b>${echapper(societe().nom)}</b> ?<br><br>Cette action écrit dans Pennylane.`;
+      <b>${echapper(jx)}</b> du dossier <b>${echapper(societe().nom)}</b> ?`
+      + (aCreer.length ? `<br><br>Avant l'envoi, <b>${aCreer.length} compte(s)</b> seront créés dans Pennylane : ${aCreer.map(echapper).join(', ')}.` : '')
+      + `<br><br>Cette action écrit dans Pennylane.`;
     $('confirmation').showModal();
   });
   $('btn-annuler').addEventListener('click', () => $('confirmation').close());
@@ -250,7 +259,10 @@
         }
       }
       const ko = r.resultats.filter(x => !x.ok);
-      $('resultats-envoi').innerHTML =
+      const cc = r.comptesCrees || [], ce = r.comptesEnEchec || [];
+      const infoComptes = (cc.length ? `<div class="etat ok">${cc.length} compte(s) créé(s) dans Pennylane : ${cc.map(c => echapper(c.number)).join(', ')}.</div>` : '')
+        + (ce.length ? `<div class="etat ko">${ce.length} compte(s) non créé(s) : <ul>${ce.map(c => `<li><b>${echapper(c.number)}</b> — ${echapper(c.message)}</li>`).join('')}</ul></div>` : '');
+      $('resultats-envoi').innerHTML = infoComptes +
         `<div class="etat ${ko.length ? 'ko' : 'ok'}">${ok.length} écriture(s) créée(s)${ko.length ? `, ${ko.length} en échec :` : '.'}
         ${ko.length ? `<ul>${ko.map(x => `<li><b>${echapper(x.piece)}</b> — ${echapper(x.message)}</li>`).join('')}</ul>` : ''}</div>`;
     } catch (e) {

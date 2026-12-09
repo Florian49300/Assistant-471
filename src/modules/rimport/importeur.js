@@ -100,6 +100,21 @@ function extraireSection(texte, nom) {
   return res.join('\n');
 }
 
+/** Section des tiers : { compte: nom }. Réglage de la fiche : tiers = { section, colonnes: { compte, nom } } (positions). */
+function lireTiers(texte, cfg) {
+  let bloc;
+  try { bloc = extraireSection(texte, cfg.section || 'Tiers'); } catch { return {}; }
+  const sep = separateur(bloc, cfg.separateur || 'auto');
+  const col = cfg.colonnes || { compte: 1, nom: 2 };
+  const res = {};
+  for (const l of lireCsv(bloc, sep)) {
+    const compte = String(l[col.compte - 1] || '').replace(/\s/g, '').toUpperCase();
+    const nom = String(l[col.nom - 1] || '').trim() || String(l[(col.nomSecours || 2) - 1] || '').trim();
+    if (compte && nom) res[compte] = nom;
+  }
+  return res;
+}
+
 // ---------- Mise en forme ----------
 function formater(modele, valeurs) {
   return String(modele || '{piece}').replace(/\{(\w+)\}/g, (_, k) => (valeurs[k] !== undefined ? String(valeurs[k]) : ''));
@@ -112,6 +127,8 @@ function formater(modele, valeurs) {
 function parser(texte, client) {
   const fichier = client.fichier || {};
   const fec = client.format === 'fec';
+  // Noms des tiers (section Tiers du fichier) : servent de libellé aux comptes à créer dans Pennylane
+  const nomsTiers = client.tiers ? lireTiers(texte, client.tiers) : {};
   if (fichier.section) texte = extraireSection(texte, fichier.section);
   const sep = separateur(texte, fichier.separateur || 'auto');
   let lignes = lireCsv(texte.replace(/^﻿/, ''), sep).filter((l) => l.some((c) => String(c).trim() !== ''));
@@ -173,6 +190,10 @@ function parser(texte, client) {
     const aux = val(l, 'compteAux');
     if (client.comptesTiers === 'auxiliaire' && aux) compte = aux;
     compte = compte.replace(/\s/g, '').toUpperCase();
+    const compteFichier = compte;
+    const libCompte = val(l, 'compteLib');
+    const libAux = compteFichier === aux.replace(/\s/g, '').toUpperCase() ? val(l, 'compteAuxLib') : '';
+    const nomCompte = nomsTiers[compteFichier] || libAux || (libCompte && libCompte.toUpperCase() !== compteFichier ? libCompte : '') || val(l, 'libelle') || compteFichier;
     if (comptesExacts[compte]) compte = String(comptesExacts[compte]);
     else {
       const p = parPrefixe.find(([pre]) => compte.startsWith(pre));
@@ -192,7 +213,7 @@ function parser(texte, client) {
       groupes.set(cleGroupe, { jSrc, jPL: jPL || jSrc, piece, numEcr, date, libelle: lib, lignes: [], anomalies: [], alertes: [], dates: new Set() });
     }
     const g = groupes.get(cleGroupe);
-    g.lignes.push({ compte, libelleCompte: (lib || val(l, 'compteLib') || compte).slice(0, 255), debit, credit });
+    g.lignes.push({ compte, libelleCompte: (lib || libCompte || compte).slice(0, 255), nomCompte: nomCompte.slice(0, 255), debit, credit });
     g.anomalies.push(...anomalies);
     if (date) g.dates.add(date);
     if (!g.libelle && lib) g.libelle = lib;
@@ -247,5 +268,5 @@ module.exports = {
     }
     return parser(decoder(buffer, (client.fichier || {}).encodage), client);
   },
-  parser, lireDate, separateur, decoder, extraireSection, COLONNES_FEC,
+  parser, lireDate, separateur, decoder, extraireSection, lireTiers, COLONNES_FEC,
 };
