@@ -204,7 +204,6 @@
 
   function majSelection() {
     const sel = selection();
-    const selJson = JSON.stringify(sel);
     const total = etat.pieces.filter(p => sel.includes(p.cle)).reduce((s, p) => s + p.totalDebit, 0);
     $('resume-selection').textContent = sel.length ? `${sel.length} pièce(s) sélectionnée(s) — ${euros(total)}` :
       (etat.connecte ? 'Cochez les pièces à envoyer.' : 'Connectez-vous à Pennylane pour pouvoir envoyer.');
@@ -241,6 +240,7 @@
   $('btn-confirmer').addEventListener('click', async () => {
     $('confirmation').close();
     const sel = selection();
+    const selJson = JSON.stringify(sel);
     $('btn-envoyer').disabled = true;
     $('btn-envoyer').textContent = 'Envoi en cours…';
     try {
