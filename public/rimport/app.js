@@ -18,7 +18,7 @@
     const rep = await fetch(BASE + chemin, { method: methode, headers: h, body: corps, credentials: 'same-origin' });
     let json = null;
     try { json = await rep.json(); } catch { /* vide */ }
-    if (!rep.ok) throw new Error(json?.erreur || `Erreur ${rep.status}`);
+    if (!rep.ok) throw new Error(json?.erreur || `Erreur ${rep.status} : la requête a été refusée par le serveur avant d'atteindre l'outil`);
     return json;
   }
 
@@ -204,6 +204,7 @@
 
   function majSelection() {
     const sel = selection();
+    const selJson = JSON.stringify(sel);
     const total = etat.pieces.filter(p => sel.includes(p.cle)).reduce((s, p) => s + p.totalDebit, 0);
     $('resume-selection').textContent = sel.length ? `${sel.length} pièce(s) sélectionnée(s) — ${euros(total)}` :
       (etat.connecte ? 'Cochez les pièces à envoyer.' : 'Connectez-vous à Pennylane pour pouvoir envoyer.');
@@ -244,9 +245,9 @@
     $('btn-envoyer').textContent = 'Envoi en cours…';
     try {
       const r = await api(`/api/envoyer?societe=${encodeURIComponent(societe().id)}`, {
-        methode: 'POST', corps: etat.fichier,
+        methode: 'POST', corps: new Blob([selJson, etat.fichier]),
         entetes: { 'Content-Type': 'application/octet-stream', 'X-Nom-Fichier': encodeURIComponent(etat.fichier.name),
-          'X-Selection': encodeURIComponent(JSON.stringify(sel)) },
+          'X-Selection-Octets': String(new TextEncoder().encode(selJson).length) },
       });
       const ok = r.resultats.filter(x => x.ok);
       for (const x of r.resultats) {

@@ -305,6 +305,7 @@ DEMO=1 npm start      # http://localhost:8000, mot de passe « demo »
 | 25/11/2026 | V6 : **brique TVS 2026** (calcul CO₂ + polluants, parc, JSON/CSV), validée sur les 8 cas de référence |
 | 26/11/2026 | V7 : **brique Import caisse** (ex-Pennylane DG) intégrée sous `/caisse` : connexion Microsoft, CSRF, journal nominatif ; 100 tests |
 | 08/12/2026 | V8 : **brique Rimport** (reprise d'écritures Ciel / Sage : FEC + export paramétré, multi-journaux, doublons par pièce + date) ; aucun client paramétré pour l'instant ; 112 tests |
+| 11/12/2026 | V8.10 : Import caisse et Rimport, la sélection des pièces part dans le corps de la requête (en-tête `X-Selection-Octets`) au lieu d'un en-tête : au-delà de quelques centaines de pièces, Render refusait l'envoi (« Erreur 400 ») |
 | 11/12/2026 | V8.9 : Rimport, **client BENEDICTE ARNAUD** ; modèles de pièce et de libellé par journal, valeur de secours « {tiers|libelle} », libellé de l'écriture sur toutes les lignes ; 138 tests |
 | 09/12/2026 | V8.8 : Import caisse, recherche des comptes « sans les zéros de fin » étendue aux comptes courts (530000000 = 53 / 530 dans l'API Pennylane) |
 | 09/12/2026 | V8.7 : LE GUIZ' BAR, commission cash back 708231 → 708225000 |

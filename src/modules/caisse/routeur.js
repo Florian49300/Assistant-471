@@ -165,7 +165,16 @@ module.exports = function creerRouteur(ctx, options = {}) {
     const cle = cleDepuis(req);
     if (!cle) throw new ErreurHttp(400, 'Clé API manquante');
     let selection;
-    try { selection = new Set(JSON.parse(decodeURIComponent(req.headers['x-selection'] || '[]'))); }
+    // Sélection en tête du corps (« X-Selection-Octets » = sa taille), car un en-tête est limité à quelques Ko :
+    // au-delà de quelques centaines de pièces, l'hébergeur refusait la requête (erreur 400 sans message).
+    // L'ancien en-tête « X-Selection » reste accepté.
+    try {
+      const n = Number(req.headers['x-selection-octets']);
+      if (Number.isInteger(n) && n > 0 && Buffer.isBuffer(req.body) && n <= req.body.length) {
+        selection = new Set(JSON.parse(req.body.subarray(0, n).toString('utf8')));
+        req.body = req.body.subarray(n);
+      } else selection = new Set(JSON.parse(decodeURIComponent(req.headers['x-selection'] || '[]')));
+    }
     catch { throw new ErreurHttp(400, 'Sélection illisible'); }
     if (!selection.size) throw new ErreurHttp(400, 'Aucune pièce sélectionnée');
     const nomFichier = nomFichierDepuis(req);

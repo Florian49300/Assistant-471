@@ -145,9 +145,12 @@ test('analyse : 3 écritures, journal OD sans correspondance bloqué', async () 
   assert.deepStrictEqual(r.json.pieces[1].ca, { ht: 0, tva: 0, ttc: 0 }); // achat : hors CA
 });
 
-test('envoi sur deux journaux, puis doublons reconnus', async () => {
-  const sel = encodeURIComponent(JSON.stringify(['VE|VT1|2026-10-05', 'HA|AC7|2026-10-06', 'OD|OD9|2026-10-31']));
-  const r = await appel('/rimport/api/envoyer?societe=test-fec', { methode: 'POST', cle: CLE, corps: FEC, entetes: { ...entetesFichier, 'X-Selection': sel } });
+test('envoi sur deux journaux (sélection de 2 000 pièces dans le corps), puis doublons reconnus', async () => {
+  // Sélection en tête du corps : un en-tête de cette taille (~70 Ko) était refusé par l'hébergeur (erreur 400)
+  const fausses = Array.from({ length: 2000 }, (_, i) => `VE|F${i}|2026-10-05`);
+  const selJson = Buffer.from(JSON.stringify(['VE|VT1|2026-10-05', 'HA|AC7|2026-10-06', 'OD|OD9|2026-10-31', ...fausses]));
+  assert.ok(selJson.length > 40000);
+  const r = await appel('/rimport/api/envoyer?societe=test-fec', { methode: 'POST', cle: CLE, corps: Buffer.concat([selJson, Buffer.from(FEC)]), entetes: { ...entetesFichier, 'X-Selection-Octets': String(selJson.length) } });
   assert.strictEqual(r.statut, 200);
   assert.deepStrictEqual(r.json.resultats.map((x) => [x.piece, x.ok]), [['VT1', true], ['AC7', true], ['OD9', false]]);
   const posts = recus.filter((x) => x.methode === 'POST' && x.chemin.endsWith('/ledger_entries')).map((x) => JSON.parse(x.corps));
