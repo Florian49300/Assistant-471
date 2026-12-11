@@ -14,11 +14,23 @@
  */
 const { resoudreCompte } = require('../caisse/lib/sync');
 
+/**
+ * Numéro sous lequel le compte est créé : Pennylane refuse un numéro qui finit par 0
+ * (« The number cannot end with a 0 ») ; les zéros de fin sont donc retirés (4111410 → 411141).
+ * Les deux numéros sont équivalents (Pennylane affiche 411141 complété par des zéros) et la
+ * recherche des comptes les rapproche déjà (resoudreCompte, numéro sans les zéros de fin).
+ */
+function numeroACreer(numero) {
+  return String(numero).replace(/0+$/, '');
+}
+
 /** Le compte peut-il être créé automatiquement d'après la fiche ? */
 function creable(numero, client) {
   const c = client.creationComptes;
   if (!c || !Array.isArray(c.prefixes)) return false;
-  return /^\S{4,20}$/.test(numero) && c.prefixes.some((p) => String(numero).startsWith(String(p)));
+  const n = numeroACreer(numero);
+  // Il doit rester un numéro plus long que le préfixe (4110000 → 411 : compte collectif, pas de création)
+  return /^\S{4,20}$/.test(numero) && c.prefixes.some((p) => String(numero).startsWith(String(p)) && n.length > String(p).length);
 }
 
 async function preparer(pieces, client, ref, api) {
@@ -59,9 +71,10 @@ async function preparer(pieces, client, ref, api) {
         if (r.erreur) {
           if (/absent de Pennylane$/.test(r.erreur) && creable(l.compte, client)) {
             const label = (client.creationComptes.majuscules ? String(l.nomCompte || l.compte).toUpperCase() : String(l.nomCompte || l.compte)).slice(0, 255);
-            if (!comptesACreer.has(l.compte)) comptesACreer.set(l.compte, { number: l.compte, label, ecritures: 0 });
-            if (!aCreer.includes(l.compte)) { aCreer.push(l.compte); comptesACreer.get(l.compte).ecritures++; }
-            p.lignesPennylane.push({ ...l, ledger_account_id: null, numeroPennylane: l.compte, aCreer: true });
+            const num = numeroACreer(l.compte);
+            if (!comptesACreer.has(num)) comptesACreer.set(num, num === l.compte ? { number: num, label, ecritures: 0 } : { number: num, source: l.compte, label, ecritures: 0 });
+            if (!aCreer.includes(num)) { aCreer.push(num); comptesACreer.get(num).ecritures++; }
+            p.lignesPennylane.push({ ...l, ledger_account_id: null, numeroPennylane: num, aCreer: true });
             continue;
           }
           if (!raisons.includes(r.erreur)) raisons.push(r.erreur);
@@ -89,4 +102,4 @@ async function preparer(pieces, client, ref, api) {
   return { alertesGlobales, comptesACreer: [...comptesACreer.values()] };
 }
 
-module.exports = { preparer, creable };
+module.exports = { preparer, creable, numeroACreer };

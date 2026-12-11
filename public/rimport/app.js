@@ -139,7 +139,7 @@
     if (etat.comptesACreer.length) {
       g.push(`<div class="etat info"><b>${etat.comptesACreer.length} compte(s) absent(s) de Pennylane seront créés à l'envoi</b>, uniquement pour les écritures cochées
         (pour un compte client 411, Pennylane crée aussi la fiche client) :
-        <ul class="alertes">${etat.comptesACreer.map(c => `<li>${echapper(c.number)} – ${echapper(c.label)} <span class="aide">(${c.ecritures} écriture${c.ecritures > 1 ? 's' : ''})</span></li>`).join('')}</ul></div>`);
+        <ul class="alertes">${etat.comptesACreer.map(c => `<li>${echapper(c.number)}${c.source ? ` <span class="aide">(${echapper(c.source)} dans le fichier : Pennylane refuse un numéro finissant par 0)</span>` : ''} – ${echapper(c.label)} <span class="aide">(${c.ecritures} écriture${c.ecritures > 1 ? 's' : ''})</span></li>`).join('')}</ul></div>`);
     }
     $('alertes-globales').innerHTML = g.join('');
 
@@ -263,7 +263,7 @@
       }
       const ko = r.resultats.filter(x => !x.ok);
       const cc = r.comptesCrees || [], ce = r.comptesEnEchec || [];
-      const infoComptes = (cc.length ? `<div class="etat ok">${cc.length} compte(s) créé(s) dans Pennylane : ${cc.map(c => echapper(c.number)).join(', ')}.</div>` : '')
+      const infoComptes = (cc.length ? `<div class="etat ok">${cc.length} compte(s) créé(s) dans Pennylane : ${cc.map(c => echapper(c.source ? `${c.source} → ${c.number}` : c.number)).join(', ')}.</div>` : '')
         + (ce.length ? `<div class="etat ko">${ce.length} compte(s) non créé(s) : <ul>${ce.map(c => `<li><b>${echapper(c.number)}</b> — ${echapper(c.message)}</li>`).join('')}</ul></div>` : '');
       $('resultats-envoi').innerHTML = infoComptes +
         `<div class="etat ${ko.length ? 'ko' : 'ok'}">${ok.length} écriture(s) créée(s)${ko.length ? `, ${ko.length} en échec :` : '.'}

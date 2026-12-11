@@ -1,0 +1,106 @@
+<%- include('../partials/haut', { titre: 'Analyse du FEC' }) %>
+<h1>Analyse du FEC · Contrôle des écritures d'un dossier</h1>
+<p class="sous">Déposez le FEC d'un client (Pennylane, Ciel, Sage, Quadra…) : l'outil repère les comptes mal classés, les immobilisations passées en charges et les points de TVA et de tiers à regarder.</p>
+
+<div class="fec">
+  <!-- 1. Fichier -->
+  <section class="carte">
+    <h2><span class="num">1</span> FEC à analyser</h2>
+    <label class="depot" id="depot">
+      <input type="file" id="fichier" accept=".txt,.csv,.fec,.tsv">
+      <span id="nom-fichier">Déposez le FEC ici ou cliquez pour le choisir</span>
+    </label>
+    <div class="grille4">
+      <label>Dossier (facultatif)
+        <input type="text" id="dossier" maxlength="100" autocomplete="off" placeholder="Nom du client, repris dans l'Excel">
+      </label>
+      <label>Seuil immobilisations (€ HT)
+        <input type="number" id="seuilImmo" min="0" step="50" value="<%= defaut.seuilImmo %>">
+      </label>
+      <label>Lettrage : ancienneté (jours)
+        <input type="number" id="delaiLettrage" min="0" step="15" value="<%= defaut.delaiLettrage %>">
+      </label>
+      <label>Soldes : seuil (€)
+        <input type="number" id="seuilSolde" min="0" step="1" value="<%= defaut.seuilSolde %>">
+      </label>
+    </div>
+    <p class="aide">Aucune connexion à Pennylane : l'analyse se fait uniquement sur le fichier, rien n'est modifié ni envoyé. Les journaux d'à-nouveaux comptent dans les soldes mais pas dans les contrôles d'opérations.</p>
+    <div class="actions">
+      <button id="btn-analyser" class="principal" disabled>Analyser</button>
+      <button id="btn-excel" disabled>Télécharger l'Excel</button>
+    </div>
+    <div id="etat" class="etat" hidden></div>
+  </section>
+
+  <!-- 2. Résultat -->
+  <section class="carte" id="resultat" hidden>
+    <h2><span class="num">2</span> Résultat</h2>
+    <div id="alertes"></div>
+    <div class="chiffres" id="chiffres"></div>
+    <div class="barre">
+      <label class="case"><input type="checkbox" id="anomalies-seules"> Anomalies seulement</label>
+    </div>
+    <div id="familles"></div>
+  </section>
+
+  <div class="note">Le fichier est traité en mémoire et n'est jamais conservé. Chaque analyse est tracée à votre nom, sans le nom du dossier ni le contenu du fichier. « Anomalie » = à corriger ; « à vérifier » = point à regarder, qui peut être normal : l'outil signale, il ne corrige rien.</div>
+</div>
+
+<style>
+  .fec{--ko:#b3261e;--ko-fond:#fbe9e7;--info:#7a5300;--info-fond:#fdf3dc;--gris-fond:#eff1ee}
+  .fec h2{display:flex;align-items:center;gap:10px;font-size:17px;color:var(--tx)}
+  .fec .num{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:9px;background:var(--gd);color:#fff;font-size:13px;font-family:var(--f-title)}
+  .fec .grille4{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:14px;margin-top:14px}
+  @media (max-width:820px){.fec .grille4{grid-template-columns:1fr 1fr}}
+  .fec label{display:grid;gap:6px;font-weight:600;font-size:14px;color:var(--tx);margin:0}
+  .fec input[type=text],.fec input[type=number]{font:inherit;padding:9px 12px;border:1px solid var(--bd);border-radius:10px;background:#fff;color:inherit;width:100%;box-sizing:border-box}
+  .fec input:focus,.fec button:focus-visible{outline:2px solid var(--g2);outline-offset:1px}
+  .fec .aide{color:var(--tm);font-size:13.5px;margin:10px 0 0}
+  .fec .actions{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
+  .fec button{font:inherit;font-weight:600;border-radius:100px;padding:9px 18px;cursor:pointer;border:1px solid var(--bd);background:#fff;color:var(--gd)}
+  .fec button:hover:not(:disabled){background:var(--gl);border-color:var(--g2)}
+  .fec button.principal{background:var(--gd);border-color:var(--gd);color:#fff}
+  .fec button.principal:hover:not(:disabled){background:#2a4721;border-color:#2a4721}
+  .fec button:disabled{opacity:.45;cursor:not-allowed}
+  .fec .etat{margin-top:14px;padding:10px 12px;border-radius:12px;font-size:14px}
+  .fec .etat.ok{background:var(--gl);color:var(--gd)}
+  .fec .etat.ko{background:var(--ko-fond);color:var(--ko)}
+  .fec .etat.info{background:var(--info-fond);color:var(--info)}
+  .fec #alertes .etat{margin:0 0 12px}
+  .fec .depot{display:block;border:2px dashed var(--bd);border-radius:14px;padding:26px;text-align:center;cursor:pointer;font-weight:500;color:var(--tm);background:var(--gp)}
+  .fec .depot.survol{border-color:var(--g2);background:var(--gl)}
+  .fec .depot input{display:none}
+  .fec .depot span{overflow-wrap:anywhere}
+  .fec .chiffres{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:14px}
+  .fec .chiffre{background:var(--gris-fond);border-radius:12px;padding:10px 12px}
+  .fec .chiffre b{display:block;font-size:20px;font-variant-numeric:tabular-nums;font-family:var(--f-title)}
+  .fec .chiffre span{color:var(--tm);font-size:13px}
+  .fec .chiffre.ko b{color:var(--ko)}
+  .fec .chiffre.vert b{color:var(--gd)}
+  .fec .barre{display:flex;justify-content:flex-end;margin:0 0 8px}
+  .fec label.case{display:flex;align-items:center;gap:8px;font-weight:500}
+  .fec h3{font-size:15px;color:var(--gd);margin:22px 0 8px;padding-bottom:6px;border-bottom:1px solid var(--g1)}
+  .fec details.controle{border:1px solid var(--bd);border-radius:12px;margin-bottom:8px;background:#fff}
+  .fec details.controle > summary{cursor:pointer;padding:10px 14px;display:flex;gap:10px;align-items:center;font-weight:600;list-style:none}
+  .fec details.controle > summary::-webkit-details-marker{display:none}
+  .fec details.controle > summary::before{content:'›';color:var(--g2);font-size:18px;transition:transform .15s}
+  .fec details.controle[open] > summary::before{transform:rotate(90deg)}
+  .fec .titre-ctl{flex:1}
+  .fec .badge{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12.5px;font-weight:600;white-space:nowrap}
+  .fec .badge.ko{background:var(--ko-fond);color:var(--ko)}
+  .fec .badge.av{background:var(--info-fond);color:var(--info)}
+  .fec .badge.ok{background:var(--gl);color:var(--gd)}
+  .fec .corps{padding:0 14px 14px}
+  .fec .corps p{margin:0 0 10px;color:var(--tm);font-size:13.5px}
+  .fec .table-defile{overflow-x:auto;max-height:520px;overflow-y:auto}
+  .fec table{font-size:13px;width:100%}
+  .fec th{position:sticky;top:0;background:#fff}
+  .fec .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .fec td.neg{color:var(--ko)}
+  .fec td.motif{color:var(--tm);min-width:260px}
+  .fec tr.anomalie td:first-child{color:var(--ko);font-weight:600}
+  .fec > *{min-width:0}
+</style>
+<script>window.FEC_BASE = <%- JSON.stringify(base) %>; window.FEC_CSRF = <%- JSON.stringify(csrf) %>;</script>
+<script src="/static/fec/app.js?v=<%= v %>" defer></script>
+<%- include('../partials/bas') %>

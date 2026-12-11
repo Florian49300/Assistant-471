@@ -60,7 +60,7 @@ Dernière mise à jour : 26/11/2026 · Florian, service informatique (informatiq
 | Doublons | Avant l'envoi, l'outil lit les écritures du journal sur la période. Même n° de pièce ou même libellé = « déjà envoyée », pièce ignorée. Une écriture mensuelle « CAISSE MM.AAAA » déjà saisie à la main bloque les jours de ce mois (BDP) |
 | Envoi | Uniquement après confirmation. Le serveur ré-analyse le fichier et n'envoie que les pièces « prêtes ». Une erreur 401/403 arrête tout. Une erreur 422 laisse la pièce à renvoyer |
 | Garde-fous | Nom du dossier Pennylane affiché à la connexion. Contrôle du nom de fichier par société (n° de caisse Jalia, « JESSIFAIM », « HHM PERFORMANCE », « AAAA MM » pour SOLAU). Tout compte ou toute colonne non paramétrés **bloquent** la pièce, jamais de choix au hasard |
-| Comptes Pennylane | Un même numéro peut exister en plusieurs exemplaires, un par code TVA (`vat_rate` : FR_100, FR_200, any…). Pour une ligne de vente ou de TVA, l'outil prend l'exemplaire du bon taux, sinon « any ». S'il reste des **doublons parfaits** (même numéro, même taux), il prend le plus ancien (plus petit id). Correctif du 20/11/2026 : 70611 en 8 exemplaires chez BDP, dont 2 à 10 %. Pour les autres lignes (paiements), il ne choisit jamais seul. Recherche du compte : forçage `comptesForces`, puis numéro exact, puis numéro sans les zéros de fin (`531` = `531000000`, et depuis le 09/12/2026 `53` = `530000000` : l'API peut renvoyer le numéro sans ses zéros alors que l'écran Pennylane l'affiche sur 9 chiffres). Les comptes auxiliaires alphanumériques sont acceptés (`411CB0000`) |
+| Comptes Pennylane | Un même numéro peut exister en plusieurs exemplaires, un par code TVA (`vat_rate` : FR_100, FR_200, any…). Pour une ligne de vente ou de TVA, l'outil prend l'exemplaire du bon taux, sinon « any ». S'il reste des **doublons parfaits** (même numéro, même taux), il prend le plus ancien (plus petit id). Correctif du 20/11/2026 : 70611 en 8 exemplaires chez BDP, dont 2 à 10 %. Pour les autres lignes (paiements), il ne choisit jamais seul. Recherche du compte : forçage `comptesForces`, puis numéro exact, puis numéro sans les zéros de fin (`531` = `531000000`, et depuis le 09/12/2026 `53` = `530000000` : l'API peut renvoyer le numéro sans ses zéros alors que l'écran Pennylane l'affiche sur 9 chiffres). Les comptes auxiliaires alphanumériques sont acceptés (`411CB0000`). **Création de compte** (Rimport) : Pennylane refuse un numéro finissant par 0 (« The number cannot end with a 0 ») → créé sans ses zéros de fin (4111410 → 411141) ; il refuse aussi ses numéros « standard » réservés (« is a standard account », ex. 4110625) → table de correspondance de la fiche (`comptes`) |
 
 ---
 
@@ -117,6 +117,7 @@ Dernière mise à jour : 26/11/2026 · Florian, service informatique (informatiq
 | 511CARTE KDO | 5113 (511300000) | Recette carte cadeau |
 | 411VIR | 5115 | Recette VIR |
 | 53100000 | 531 | Recette ESPECES |
+| 6580000 (journal CA) | 471000000 (compte d'attente, à régulariser) | Charges diverses de gestion courante (charge payée par la caisse, depuis le 11/12/2026) |
 
 | Taux | Ventes | TVA |
 |---|---|---|
@@ -269,6 +270,7 @@ Dernière mise à jour : 26/11/2026 · Florian, service informatique (informatiq
 - [ ] **COTE PISTE** : premier envoi d'une journée (journal C1). Vérifier 658, 758 et 471000000 dans le dossier.
 - [ ] **SOLAU** : premier envoi d'une journée (journal C1). Vérifier les comptes 53100000, 411DIFFERE, 701… et 658 / 758 dans le dossier.
 - [ ] **HHM PERFORMANCE** : vérifier que 411001, 706020, 70603 et 44571009 existent, puis envoyer une facture.
+- [ ] **BENEDICTE ARNAUD** : donner le compte de remplacement des 12 comptes 41106xx réservés par Pennylane (4110604, 605, 613, 623, 625, 629, 649, 652, 659, 667, 669, 699).
 - [ ] **LE GUIZ' BAR** : vérifier dans Pennylane que les comptes à 9 caractères existent (707320000, 707110000, 707120000, 707112000, 707220000, 707720000, 708225000, 445710000, 467010000 à 467086000, 580001000 à 580003000, 530000000) ; premier envoi d'une journée.
 - [ ] **ROY FABRICE** : vérifier que 707701, 707702, 707, 5118, 530, 5112, 5114, 411000001 et 658 / 758 / 471000000 existent ; premier envoi d'une journée.
 - [ ] **Facultatif** : renseigner `nomPennylane` dans chaque fiche (alerte si la clé ouvre un autre dossier) et le nom du logiciel de caisse de JESSI'FAIM.
@@ -282,4 +284,6 @@ Dernière mise à jour : 26/11/2026 · Florian, service informatique (informatiq
 | 03/11/2026 | JESSI'FAIM (premier import réel réussi), procédure PDF, COTE PISTE, SOLAU (lecteur Excel), case CA, règle des écarts 658 / 758 / 471, HHM PERFORMANCE |
 | 20/11/2026 | BDP : ventes en 706110000 / 706120000 / 706130000. Choix automatique entre exemplaires identiques d'un compte Pennylane |
 | 26/11/2026 | Fichier de contexte refondu |
+| 11/12/2026 | Rimport : comptes finissant par 0 créés sans les zéros de fin ; BENEDICTE ARNAUD, table de correspondance pour 12 comptes 41106xx réservés par Pennylane (à renseigner) |
+| 11/12/2026 | JESSI'FAIM : compte 6580000 (journal CA) → 471000000, journaux VE et CA acceptés |
 | 09/12/2026 | ROY FABRICE (rapport Z 4Cloudoffice .xls) et LE GUIZ' BAR (export EXPP, comptes complétés à 9 caractères) |

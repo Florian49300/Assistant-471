@@ -194,12 +194,16 @@ module.exports = function creerRouteur(ctx, options = {}) {
     for (const c of a.pennylane.comptesACreer.filter((x) => besoin.has(x.number))) {
       try {
         const cree = await a.pennylane.api.creerCompte({ number: c.number, label: c.label });
-        comptesCrees.push({ number: c.number, label: c.label, id: cree && cree.id });
+        comptesCrees.push({ number: c.number, ...(c.source ? { source: c.source } : {}), label: c.label, id: cree && cree.id });
       } catch (e) {
         const msg = e.statut === 403
           ? "la clé API n'a pas le droit de créer des comptes (droit « ledger_accounts » en écriture à ajouter sur la clé)"
-          : e instanceof ErreurPennylane ? e.message : 'erreur inattendue';
-        comptesEnEchec.push({ number: c.number, message: msg });
+          : e instanceof ErreurPennylane
+            ? (/standard account/i.test(e.message)
+              ? `${e.message} → numéro réservé par Pennylane : ajouter ${c.source || c.number} dans la table de correspondance de la fiche (rubrique "comptes") avec le compte à utiliser`
+              : e.message)
+            : 'erreur inattendue';
+        comptesEnEchec.push({ number: c.source || c.number, message: msg });
         if (e.statut === 401 || e.statut === 403) {
           besoin.forEach((n) => { if (n !== c.number && !comptesCrees.some((x) => x.number === n) && !comptesEnEchec.some((x) => x.number === n)) comptesEnEchec.push({ number: n, message: msg }); });
           break;

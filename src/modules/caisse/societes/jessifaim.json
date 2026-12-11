@@ -5,7 +5,8 @@
   "motifNomFichier": "JESSIFAIM",
   "nomPennylane": "",
   "journal": "VE",
-  "journalCaisse": "VE",
+  "journalCaisse": ["VE", "CA"],
+  "_journalCaisse": "Ventes en VE ; les charges payées par la caisse (6580000) arrivent en CA et sont passées en 471000000 (compte d'attente, à régulariser), décision du 11/12/2026.",
   "libellePiece": "CAISSE {date}",
 
   "_comptesCaisse": "Compte de la caisse -> compte Pennylane. Un compte absent d'ici bloque la journée.",
@@ -14,7 +15,8 @@
     "411CBTR":      { "compte": "5114", "libelle": "Recette CB tickets resto" },
     "511CARTE KDO": { "compte": "5113", "libelle": "Recette carte cadeau" },
     "53100000":     { "compte": "531",  "libelle": "Recette ESPECES" },
-    "411VIR":       { "compte": "5115", "libelle": "Recette VIR" }
+    "411VIR":       { "compte": "5115", "libelle": "Recette VIR" },
+    "6580000":      { "compte": "471000000", "libelle": "Charges diverses de gestion courante" }
   },
 
   "_ventesParTaux": "Ventes rangées selon le taux lu dans le libellé de la caisse (et non selon son compte 7…).",

@@ -171,8 +171,10 @@ function parser(texte, config, options = {}) {
     if (!date) anomalies.push(`date illisible « ${ls[0].dateBrute} »`);
     if (!piece) anomalies.push('numéro de pièce vide');
     const journaux = [...new Set(ls.map(l => l.journal).filter(Boolean))];
-    if (config.journalCaisse && journaux.some(j => j !== config.journalCaisse))
-      alertes.push(`journal de la caisse « ${journaux.join(', ')} » (attendu ${config.journalCaisse})`);
+    // « journalCaisse » : un code ou une liste de codes acceptés (ex. ["VE", "CA"])
+    const journauxAttendus = [].concat(config.journalCaisse || []);
+    if (journauxAttendus.length && journaux.some(j => !journauxAttendus.includes(j)))
+      alertes.push(`journal de la caisse « ${journaux.join(', ')} » (attendu ${journauxAttendus.join(' ou ')})`);
 
     const lignesEcr = [];
     let dMil = 0, cMil = 0, d = 0, c = 0;

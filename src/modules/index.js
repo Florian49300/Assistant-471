@@ -20,6 +20,8 @@ const ICONES = {
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5h12v6H6z"/><path d="M8.5 6.5h7"/><path d="M4 13.5 5.5 9.5h13l1.5 4v6.5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z"/><path d="M4 16.5h16M8 13h.01M12 13h.01M16 13h.01"/></svg>',
   reprise:
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7.5h11"/><path d="m11.5 4 3.5 3.5-3.5 3.5"/><path d="M20 16.5H9"/><path d="m12.5 13-3.5 3.5 3.5 3.5"/></svg>',
+  loupe:
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 3.5H6.5a1 1 0 0 0-1 1v15a1 1 0 0 0 1 1h5"/><path d="M13 3.5 17.5 8v2.5"/><path d="M13 3.5V8h4.5M8.5 12h4M8.5 15.5h2"/><circle cx="16.5" cy="16" r="3"/><path d="m18.7 18.2 2.3 2.3"/></svg>',
   voiture:
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16.5V12l2-5h12l2 5v4.5"/><path d="M3.5 12h17M4 16.5h16"/><circle cx="7.5" cy="16.5" r="1.8"/><circle cx="16.5" cy="16.5" r="1.8"/></svg>',
 };
@@ -64,5 +66,15 @@ module.exports = [
     icone: ICONES.reprise,
     chemin: '/rimport',
     routeur: require('./rimport/routeur'),
+  },
+  {
+    id: 'fec',
+    titre: 'Analyse du FEC',
+    description:
+      "Contrôle d'un FEC déposé : comptes mal classés et soldes anormaux, immobilisations passées en charges, TVA et tiers (lettrage, doublons, comptes d'attente).",
+    tags: ['FEC', 'Révision', 'Export Excel'],
+    icone: ICONES.loupe,
+    chemin: '/fec',
+    routeur: require('./fec/routeur'),
   },
 ];

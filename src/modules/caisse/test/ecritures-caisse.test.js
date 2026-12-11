@@ -109,3 +109,18 @@ test('compte de caisse absent de la fiche : journée bloquée, sans message de d
   assert.match(p.raisons[0], /411AVOIR – Recette AVOIR.*non paramétré/);
   assert.strictEqual(p.raisons.length, 1);
 });
+
+test('charge payée par la caisse (6580000, journal CA) : 471000000, sans alerte de journal', () => {
+  const Lj = (j, compte, lib, d, c) => `07/11/2026\t${j}\t${compte}\t${lib}\t${d}\t${c}\t432\tCAISSE\r\n`;
+  const txt = ENTETE + [
+    Lj('VE', '411CB', 'Recette CB', '85,00', '0,00'),
+    Lj('CA', '6580000', 'Charges diverses de gestion courante', '25,00', '0,00'),
+    Lj('VE', '70110000', 'Recette Produit ? 10,00 % Plats', '0,00', '100,00'),
+    Lj('VE', '44571301', 'TVA / Recette Produit ? 10,00 %', '0,00', '10,00'),
+  ].join('');
+  const p = lire(txt).pieces[0];
+  assert.strictEqual(p.statut, 'prête', p.raisons.join(' | '));
+  assert.deepStrictEqual(p.alertes || [], []);
+  const l658 = p.lignes.find((l) => l.compte === '471000000');
+  assert.ok(l658 && l658.debit === 2500 && l658.libelleCompte === 'Charges diverses de gestion courante');
+});

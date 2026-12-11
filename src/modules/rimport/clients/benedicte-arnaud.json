@@ -44,8 +44,21 @@
   "_libelles": "Achats et banque : nom du fournisseur ou du client (compte 401 / 411), car le fichier n'a qu'une référence (« 011025 ») ou rien. Ventes et OD : libellé du fichier (« Fact. 25100201 … », « OD déclaration de TVA … »). Toutes les lignes reprennent le libellé de l'écriture.",
 
   "comptesTiers": "general",
-  "comptes": {},
-  "_comptes": "Comptes repris tels quels (recherche Pennylane : numéro exact, puis sans les zéros de fin : 628600 = 6286). Correspondances à ajouter ici si un compte n'existe pas sous le même numéro.",
+  "comptes": {
+    "4110604": "",
+    "4110605": "",
+    "4110613": "",
+    "4110623": "",
+    "4110625": "",
+    "4110629": "",
+    "4110649": "",
+    "4110652": "",
+    "4110659": "",
+    "4110667": "",
+    "4110669": "",
+    "4110699": ""
+  },
+  "_comptes": "Table de correspondance : compte du fichier → compte Pennylane à utiliser. Les 12 comptes 41106xx ci-dessus sont des numéros réservés par Pennylane (« standard account », création refusée le 11/12/2026) : compte de remplacement À RENSEIGNER ; tant que la valeur est vide, les écritures concernées sont bloquées avec la raison affichée. Les autres comptes sont repris tels quels (recherche Pennylane : numéro exact, puis sans les zéros de fin : 628600 = 6286). Les comptes 401/411 à créer qui finissent par 0 sont créés sans leurs zéros de fin (4111410 → 411141), car Pennylane refuse un numéro finissant par 0.",
 
   "tiers": {
     "section": "Tiers",

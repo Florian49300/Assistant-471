@@ -18,7 +18,7 @@ L'**Assistant 471** est un site web interne qui, pour un dossier client :
 Depuis la V5, le site est un **portail multi-outils**, « Mes outils de gestion ».
 
 - Il reprend la charte de l'espace « Pôle social » réalisé par une collaboratrice : logos Durand Godeau / Agora Experts / Cohortis Alliance, vert `#6ebc5a` / `#345829`, polices Sora et DM Sans, accueil en « livret » avec tuiles.
-- Briques en service : **Assistant 471** (`/471`), **TVS 2026** (`/tvs`), **Import caisse** (`/caisse`, ex-Pennylane DG) et **Rimport** (`/rimport`, reprise d'écritures Ciel / Sage). D'autres suivront.
+- Briques en service : **Assistant 471** (`/471`), **TVS 2026** (`/tvs`), **Import caisse** (`/caisse`, ex-Pennylane DG) et **Rimport** (`/rimport`, reprise d'écritures Ciel / Sage) et **Analyse du FEC** (`/fec`). D'autres suivront.
 - Toutes les briques partagent la connexion Microsoft 365, le journal d'activité et l'habillage.
 
 ## 2. Règles métier (Assistant 471)
@@ -138,6 +138,7 @@ Cette brique **reprend dans Pennylane les écritures** exportées du logiciel du
 - À l'envoi, après confirmation (la boîte de confirmation cite les comptes), l'outil crée **seulement les comptes des écritures cochées** (`POST /ledger_accounts`). Pour un 411, Pennylane crée aussi la fiche client. L'outil relit ensuite le plan comptable et envoie les écritures.
 - Si la clé n'a pas le **droit d'écriture sur les comptes** (`ledger_accounts`), rien n'est créé, les écritures concernées ne partent pas et la raison est affichée.
 - Seuls les préfixes listés dans la fiche sont créés (411 pour TECHNICAR 49, 401 et 411 pour BENEDICTE ARNAUD). Un compte d'un autre préfixe (7061, 44571009…) ou ambigu bloque toujours.
+- Pennylane refuse un numéro finissant par 0 : le compte est créé **sans ses zéros de fin** (4111410 → 411141, équivalent), puis retrouvé par la règle des zéros de fin. Un numéro « standard » réservé par Pennylane (ex. 4110625) ne peut pas être créé : il se met dans la **table de correspondance** de la fiche (`comptes`, compte du fichier → compte Pennylane) ; une valeur vide bloque l'écriture (« compte de remplacement à renseigner »).
 - Le journal compte les comptes créés (`comptes_crees`) sans citer les noms de clients.
 
 Pour TECHNICAR 49, une écriture correspond à un n° d'écriture (1re colonne). Elle porte le n° de facture (`F14487`) et le nom du client comme libellé, sur chaque ligne, comme dans l'écriture Pennylane d'exemple F14225.
@@ -161,6 +162,21 @@ Avec Claude : joindre ce fichier, le .zip du dépôt et l'export du client. Clau
 - Page : `views/rimport/index.ejs` et `public/rimport/app.js`, dérivés de l'Import caisse.
 - Le client API Pennylane, la correspondance des comptes et l'envoi sont **réutilisés** de `src/modules/caisse/lib/`.
 - Journal d'activité : `connexion_pennylane`, `analyse` et `envoi_pennylane`, avec `outil: "rimport"` et `client`.
+
+## 2 quinquies. Brique Analyse du FEC (`/fec`)
+
+Créée le 11/12/2026. On dépose le FEC d'un client (Pennylane, Ciel, Sage, Quadra…) et l'outil sort une analyse à l'écran et en Excel. **Aucune connexion à Pennylane, aucune clé** : tout se fait sur le fichier, rien n'est écrit nulle part.
+
+- Lecture (`src/modules/fec/lecture.js`) : en-têtes officiels du FEC, séparateur et encodage détectés, Débit / Crédit ou Montant + Sens, dates AAAAMMJJ ou JJ/MM/AAAA. Journal d'à-nouveaux (AN, RAN, libellé « nouveaux ») : compté dans les soldes, exclu des contrôles d'opérations. Alerte si des écritures sont déséquilibrées.
+- Contrôles (`controles.js`), 3 familles choisies par le cabinet. Chaque ligne a une gravité : « anomalie » (à corriger) ou « à vérifier » (peut être normal).
+  - **Classement des comptes** : soldes anormaux (fournisseur débiteur, client créditeur, tiers par tiers ; banque ou caisse créditrice ; 455 débiteur ; TVA dans le mauvais sens ; emprunt, capital, immobilisation, amortissement dans le mauvais sens ; charge créditrice, produit débiteur) ; libellés qui ne correspondent pas au compte (dictionnaire de mots : loyer → 613, assurance → 616, honoraires → 622, amende → 6712, dividendes, dépôt de garantie, échéance d'emprunt…).
+  - **Immobilisations** : dépenses de classe 6 ≥ seuil (500 € HT par défaut) avec un libellé de bien durable (ordinateur, véhicule, travaux…, sauf entretien / location / pénalités) ou en 6063 / 6064 / 6068 / 615 ; dotations 6811 absentes alors qu'il y a des immobilisations amortissables ; amortissements supérieurs à la valeur brute ; acquisitions et sorties de l'exercice, 775 sans sortie du bien, sortie sans 675 / 775.
+  - **TVA et tiers** : TVA déductible sans compte fournisseur (souvent saisie depuis la banque) ; taux incohérents (un seul compte de TVA, taux calculé hors 20 / 10 / 8,5 / 5,5 / 2,1 / 13 / 0,9 %, ou différent du taux du libellé du compte ; carburant à 80 % et frais bancaires mixtes acceptés) ; TVA sur dépenses sans TVA (616, 6712, 63, 64, 66…) ; comptes d'attente 471-475 et 58 non soldés ; tiers non lettrés depuis plus de 90 jours (contrôle signalé impossible si le FEC n'a aucun lettrage) ; doublons de factures (même tiers, même montant et même n° de pièce = probable ; même date sans n° de pièce distincts = possible ; hors écritures de banque / caisse).
+- Réglages à l'écran : seuil immobilisations (500 € HT), ancienneté du lettrage (90 jours), seuil des soldes (1 €).
+- Excel (`excel.js`) aux couleurs de la charte : onglet Synthèse (logo, période, journaux, nombre d'anomalies et de points à vérifier par contrôle, liens vers les onglets), puis un onglet par contrôle non vide avec filtre et une colonne « Commentaire » jaune à compléter.
+- Écran : 300 lignes au plus par contrôle (la liste complète est dans l'Excel) ; case « Anomalies seulement ».
+- Sécurité : 60 Mo maximum, traité en mémoire, jamais stocké ; journal `analyse` et `export_excel` avec `outil: "fec"` et des nombres seulement (ni nom de dossier, ni nom de fichier, ni contenu).
+- Tests : FEC fictif `src/modules/fec/test/fixtures/fec-exemple-fictif.txt` (généré par `generer-fec-fictif.py`, une erreur de chaque sorte) ; test facultatif sur un vrai FEC `FICHIER_FEC=/chemin npm test` (jamais versionné). Essai sur un vrai FEC de 7 664 lignes : 180 ms.
 
 ## 3. Parcours utilisateur (Assistant 471)
 
@@ -219,6 +235,8 @@ render.yaml          configuration Render (Blueprint)
 | `GET /rimport` | Rimport : page de reprise d'écritures |
 | `GET /rimport/api/societes` | clients paramétrés (fiches `clients/*.json`) |
 | `POST /rimport/api/connexion`, `analyser`, `envoyer` | mêmes API que l'Import caisse, multi-journaux, 20 Mo |
+| `GET /fec` | Analyse du FEC : page de dépôt et résultat |
+| `POST /fec/api/analyser`, `excel` | analyse (JSON) et classeur Excel ; réglages en paramètres d'adresse (`seuilImmo`, `delaiLettrage`, `seuilSolde`), CSRF en en-tête, 60 Mo |
 | `GET /dossier/…` | anciennes adresses, redirigées (301) vers `/471/dossier/…` |
 | `GET /static/img/…` | logos |
 | `GET /sante` | contrôle de santé pour l'hébergeur |
@@ -305,6 +323,9 @@ DEMO=1 npm start      # http://localhost:8000, mot de passe « demo »
 | 25/11/2026 | V6 : **brique TVS 2026** (calcul CO₂ + polluants, parc, JSON/CSV), validée sur les 8 cas de référence |
 | 26/11/2026 | V7 : **brique Import caisse** (ex-Pennylane DG) intégrée sous `/caisse` : connexion Microsoft, CSRF, journal nominatif ; 100 tests |
 | 08/12/2026 | V8 : **brique Rimport** (reprise d'écritures Ciel / Sage : FEC + export paramétré, multi-journaux, doublons par pièce + date) ; aucun client paramétré pour l'instant ; 112 tests |
+| 11/12/2026 | V9 : **nouvelle brique Analyse du FEC** (`/fec`) : classement des comptes, immobilisations, TVA et tiers ; écran + Excel ; sans Pennylane ; 159 tests |
+| 11/12/2026 | V8.12 : Rimport, comptes à créer finissant par 0 créés sans les zéros de fin ; table de correspondance BENEDICTE ARNAUD avec les 12 comptes 41106xx réservés par Pennylane (à renseigner, écritures bloquées en attendant) ; 142 tests |
+| 11/12/2026 | V8.11 : JESSI'FAIM, compte de caisse 6580000 (charges payées par la caisse, journal CA) → 471000000 ; `journalCaisse` accepte une liste ; correction « selJson is not defined » à l'envoi ; 139 tests |
 | 11/12/2026 | V8.10 : Import caisse et Rimport, la sélection des pièces part dans le corps de la requête (en-tête `X-Selection-Octets`) au lieu d'un en-tête : au-delà de quelques centaines de pièces, Render refusait l'envoi (« Erreur 400 ») |
 | 11/12/2026 | V8.9 : Rimport, **client BENEDICTE ARNAUD** ; modèles de pièce et de libellé par journal, valeur de secours « {tiers|libelle} », libellé de l'écriture sur toutes les lignes ; 138 tests |
 | 09/12/2026 | V8.8 : Import caisse, recherche des comptes « sans les zéros de fin » étendue aux comptes courts (530000000 = 53 / 530 dans l'API Pennylane) |
@@ -331,7 +352,7 @@ Le libellé du pôle sur l'accueil se règle avec la variable `PORTAIL_POLE` (d�
 ## 10. Points ouverts et pistes
 
 - **Rimport** : paramétrer les clients un par un à partir de leur export, puis faire un premier envoi d'une seule écriture par client.
-- **Rimport BENEDICTE ARNAUD** : confirmer les codes des journaux Pennylane (HA, VT, OD, B2 ?), et s'il faut reprendre la banque B2 et les OD de TVA (risque de doublon si la banque est déjà synchronisée dans Pennylane). Faire une analyse avec la clé : les comptes absents seront listés.
+- **Rimport BENEDICTE ARNAUD** : confirmer les codes des journaux Pennylane (HA, VT, OD, B2 ?), et s'il faut reprendre la banque B2 et les OD de TVA (risque de doublon si la banque est déjà synchronisée dans Pennylane). Faire une analyse avec la clé : les comptes absents seront listés. **Comptes de remplacement à donner** pour 4110604, 4110605, 4110613, 4110623, 4110625, 4110629, 4110649, 4110652, 4110659, 4110667, 4110669, 4110699 (numéros réservés par Pennylane).
 - **Rimport TECHNICAR 49** : confirmer que 70230000 va bien en 7061. Vérifier que la clé API du dossier a le droit d'écriture sur les comptes (`ledger_accounts`), nécessaire pour créer les 411 absents. Contrôler dans Pennylane le premier compte créé (libellé, fiche client).
 
 - **Import caisse** : premier envoi réel depuis `/caisse`, puis arrêt de l'ancien service `pennylane-dg` et archivage de son dépôt. Les tâches par société restent celles de `docs/Pennylane_DG_contexte.md` §6 (BDP, COTE PISTE, SOLAU, HHM).

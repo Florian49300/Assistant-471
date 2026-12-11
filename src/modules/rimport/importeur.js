@@ -198,8 +198,11 @@ function parser(texte, client) {
     const libCompte = val(l, 'compteLib');
     const libAux = compteFichier === aux.replace(/\s/g, '').toUpperCase() ? val(l, 'compteAuxLib') : '';
     const nomCompte = nomsTiers[compteFichier] || libAux || (libCompte && libCompte.toUpperCase() !== compteFichier ? libCompte : '') || val(l, 'libelle') || compteFichier;
-    if (comptesExacts[compte]) compte = String(comptesExacts[compte]);
-    else {
+    if (Object.prototype.hasOwnProperty.call(comptesExacts, compte)) {
+      const cible = comptesExacts[compte];
+      if (cible === null || String(cible).trim() === '') anomalies.push(`compte ${compte}${nomCompte !== compte ? ` (${nomCompte})` : ''} : compte de remplacement à renseigner dans la table de correspondance de la fiche (rubrique "comptes")`);
+      else compte = String(cible).replace(/\s/g, '').toUpperCase();
+    } else {
       const p = parPrefixe.find(([pre]) => compte.startsWith(pre));
       if (p) compte = String(p[1]);
     }
