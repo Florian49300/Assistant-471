@@ -174,6 +174,12 @@ Créée le 11/12/2026. On dépose le FEC d'un client (Pennylane, Ciel, Sage, Qua
   - **TVA et tiers** : TVA déductible sans compte fournisseur (souvent saisie depuis la banque) ; taux incohérents (un seul compte de TVA, taux calculé hors 20 / 10 / 8,5 / 5,5 / 2,1 / 13 / 0,9 %, ou différent du taux du libellé du compte ; carburant à 80 % et frais bancaires mixtes acceptés) ; TVA sur dépenses sans TVA (616, 6712, 63, 64, 66…) ; comptes d'attente 471-475 et 58 non soldés ; tiers non lettrés depuis plus de 90 jours (contrôle signalé impossible si le FEC n'a aucun lettrage) ; doublons de factures (même tiers, même montant et même n° de pièce = probable ; même date sans n° de pièce distincts = possible ; hors écritures de banque / caisse).
 - Réglages à l'écran : seuil immobilisations (500 € HT), ancienneté du lettrage (90 jours), seuil des soldes (1 €).
 - Excel (`excel.js`) aux couleurs de la charte : onglet Synthèse (logo, période, journaux, nombre d'anomalies et de points à vérifier par contrôle, liens vers les onglets), puis un onglet par contrôle non vide avec filtre et une colonne « Commentaire » jaune à compléter.
+- **Rapport PDF par cycle comptable** (`cycles.js` + `rapport-pdf.js`, pdfkit, polices Montserrat / Open Sans via `@fontsource`, ajouté le 11/12/2026) :
+  - page de synthèse : chiffres clés (CA HT, résultat de la période, trésorerie, anomalies, délais clients et fournisseurs) et points relevés par cycle ;
+  - un chapitre par cycle : Trésorerie, Ventes – Clients, Achats – Fournisseurs, Immobilisations, Personnel, Fiscal – TVA, Capitaux propres et financement (Autres opérations si besoin). Chaque chapitre : chiffres clés et 15 premiers points relevés, rangés d'après le contrôle ou le compte concerné ;
+  - ventes : CA mensuel (histogramme) ; clients et fournisseurs : **balance âgée** à la fin de la période (0-30, 31-60, 61-90, 91-180, plus de 180 jours depuis la date de facture ; solde de chaque tiers affecté à ses factures les plus récentes, lignes non lettrées seulement si le FEC est lettré ; 10 plus gros soldes) et **délais de paiement** (délai comptable = solde / facturation TTC × jours de la période ; délai réel = moyenne pondérée facture → règlement sur les lignes lettrées hors à-nouveaux, répartition 0-30 / 31-45 / 46-60 / plus de 60 jours, 10 plus gros tiers ; plafond légal L. 441-10 rappelé) ;
+  - méthode et limites, pied de page « Membre de Cohortis Alliance » et pagination, mentions légales en dernière page ;
+  - route `POST /fec/api/pdf`, journal `export_pdf` (nombres seulement). Essai sur le vrai FEC de 7 664 lignes : 9 pages, 0,3 s.
 - Écran : 300 lignes au plus par contrôle (la liste complète est dans l'Excel) ; case « Anomalies seulement ».
 - Sécurité : 60 Mo maximum, traité en mémoire, jamais stocké ; journal `analyse` et `export_excel` avec `outil: "fec"` et des nombres seulement (ni nom de dossier, ni nom de fichier, ni contenu).
 - Tests : FEC fictif `src/modules/fec/test/fixtures/fec-exemple-fictif.txt` (généré par `generer-fec-fictif.py`, une erreur de chaque sorte) ; test facultatif sur un vrai FEC `FICHIER_FEC=/chemin npm test` (jamais versionné). Essai sur un vrai FEC de 7 664 lignes : 180 ms.
@@ -236,7 +242,7 @@ render.yaml          configuration Render (Blueprint)
 | `GET /rimport/api/societes` | clients paramétrés (fiches `clients/*.json`) |
 | `POST /rimport/api/connexion`, `analyser`, `envoyer` | mêmes API que l'Import caisse, multi-journaux, 20 Mo |
 | `GET /fec` | Analyse du FEC : page de dépôt et résultat |
-| `POST /fec/api/analyser`, `excel` | analyse (JSON) et classeur Excel ; réglages en paramètres d'adresse (`seuilImmo`, `delaiLettrage`, `seuilSolde`), CSRF en en-tête, 60 Mo |
+| `POST /fec/api/analyser`, `excel`, `pdf` | analyse (JSON), classeur Excel, rapport PDF par cycle ; réglages en paramètres d'adresse (`seuilImmo`, `delaiLettrage`, `seuilSolde`), CSRF en en-tête, 60 Mo |
 | `GET /dossier/…` | anciennes adresses, redirigées (301) vers `/471/dossier/…` |
 | `GET /static/img/…` | logos |
 | `GET /sante` | contrôle de santé pour l'hébergeur |
@@ -323,6 +329,7 @@ DEMO=1 npm start      # http://localhost:8000, mot de passe « demo »
 | 25/11/2026 | V6 : **brique TVS 2026** (calcul CO₂ + polluants, parc, JSON/CSV), validée sur les 8 cas de référence |
 | 26/11/2026 | V7 : **brique Import caisse** (ex-Pennylane DG) intégrée sous `/caisse` : connexion Microsoft, CSRF, journal nominatif ; 100 tests |
 | 08/12/2026 | V8 : **brique Rimport** (reprise d'écritures Ciel / Sage : FEC + export paramétré, multi-journaux, doublons par pièce + date) ; aucun client paramétré pour l'instant ; 112 tests |
+| 11/12/2026 | V9.1 : Analyse du FEC, **rapport PDF par cycle comptable** avec balances âgées et délais de paiement clients / fournisseurs ; dépendances pdfkit, @fontsource/open-sans, @fontsource/montserrat ; 166 tests |
 | 11/12/2026 | V9 : **nouvelle brique Analyse du FEC** (`/fec`) : classement des comptes, immobilisations, TVA et tiers ; écran + Excel ; sans Pennylane ; 159 tests |
 | 11/12/2026 | V8.12 : Rimport, comptes à créer finissant par 0 créés sans les zéros de fin ; table de correspondance BENEDICTE ARNAUD avec les 12 comptes 41106xx réservés par Pennylane (à renseigner, écritures bloquées en attendant) ; 142 tests |
 | 11/12/2026 | V8.11 : JESSI'FAIM, compte de caisse 6580000 (charges payées par la caisse, journal CA) → 471000000 ; `journalCaisse` accepte une liste ; correction « selJson is not defined » à l'envoi ; 139 tests |

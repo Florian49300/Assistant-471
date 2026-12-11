@@ -79,6 +79,14 @@ test('Excel téléchargé', async () => {
   assert.strictEqual(buf.subarray(0, 2).toString(), 'PK');
 });
 
+test('rapport PDF téléchargé', async () => {
+  const r = await poster('/fec/api/pdf', FEC, { 'X-Dossier': encodeURIComponent('SARL CONFIDENTIELLE') });
+  assert.strictEqual(r.status, 200);
+  assert.strictEqual(r.headers.get('content-type'), 'application/pdf');
+  assert.match(r.headers.get('content-disposition'), /Rapport FEC 2026-12-31\.pdf/);
+  assert.strictEqual(Buffer.from(await r.arrayBuffer()).subarray(0, 5).toString(), '%PDF-');
+});
+
 test('fichier qui n\'est pas un FEC : 422 avec explication ; fichier vide : 400', async () => {
   const r = await poster('/fec/api/analyser', 'Date;Montant\n01/01/2026;3\n');
   assert.strictEqual(r.status, 422);
@@ -90,6 +98,7 @@ test('journal d\'activité : des nombres, jamais le dossier, le fichier ni le co
   const lignes = journal.filter((l) => l.includes('"outil":"fec"'));
   assert.ok(lignes.some((l) => l.includes('"journal":"analyse"')));
   assert.ok(lignes.some((l) => l.includes('"journal":"export_excel"')));
+  assert.ok(lignes.some((l) => l.includes('"journal":"export_pdf"')));
   const tout = journal.join('\n');
   for (const secret of ['CONFIDENTIEL', 'BUREAUTIC', 'CLIENT BRAVO', 'Ordinateur']) assert.ok(!tout.includes(secret), secret);
 });

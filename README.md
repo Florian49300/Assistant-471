@@ -9,7 +9,7 @@ Portail interne aux couleurs du cabinet, avec une connexion Microsoft 365 unique
 | `/tvs` | **TVS 2026** : vérification des taxes sur les véhicules de tourisme (CO₂ + polluants) |
 | `/caisse` | **Import caisse** : écritures de ventes (caisses, factures) créées dans Pennylane (ex-site Pennylane DG) |
 | `/rimport` | **Rimport** : reprise des écritures exportées de Ciel / Sage (FEC ou export paramétré par client) |
-| `/fec` | **Analyse du FEC** : contrôle d'un FEC déposé (classement des comptes, immobilisations, TVA et tiers), à l'écran et en Excel |
+| `/fec` | **Analyse du FEC** : contrôle d'un FEC déposé (classement des comptes, immobilisations, TVA et tiers), à l'écran, en Excel et en rapport PDF par cycle (balances âgées, délais de paiement) |
 
 ## Assistant 471
 
@@ -94,7 +94,7 @@ DEMO=1 npm start                             # http://localhost:8000, mot de pas
 | `public/caisse/app.js` | Page d'import caisse |
 | `src/modules/rimport/` | Outil Rimport : `routeur.js`, `importeur.js`, `preparer.js`, fiches `clients/*.json` (modèle : `_modele.json`) |
 | `public/rimport/app.js` | Page Rimport |
-| `src/modules/fec/` | Outil Analyse du FEC : `routeur.js`, `lecture.js`, `controles.js`, `excel.js`, tests et FEC fictif |
+| `src/modules/fec/` | Outil Analyse du FEC : `routeur.js`, `lecture.js`, `controles.js`, `excel.js`, `cycles.js`, `rapport-pdf.js`, tests et FEC fictif |
 | `public/fec/app.js`, `views/fec/` | Page Analyse du FEC |
 | `docs/Pennylane_DG_contexte.md` | Règles métier de l'import caisse (sociétés, comptes, écarts) |
 | `public/img/` | Logos Durand Godeau, Agora Experts, Cohortis Alliance |

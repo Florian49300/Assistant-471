@@ -1,5 +1,5 @@
 'use strict';
-// Analyse du FEC — dépôt du fichier, analyse, affichage par famille de contrôles, export Excel.
+// Analyse du FEC — dépôt du fichier, analyse, affichage par famille de contrôles, export Excel et rapport PDF.
 // Le fichier reste dans l'onglet (variable) ; il est renvoyé au serveur pour l'Excel, jamais stocké.
 (() => {
   const $ = id => document.getElementById(id);
@@ -49,6 +49,7 @@
     $('nom-fichier').textContent = `${f.name} (${(f.size / 1024 / 1024).toFixed(1).replace('.', ',')} Mo)`;
     $('resultat').hidden = true;
     $('btn-excel').disabled = true;
+    $('btn-pdf').disabled = true;
     message('', '');
     $('btn-analyser').disabled = false;
   }
@@ -72,6 +73,7 @@
       etat.rapport = await (await envoyer('/api/analyser')).json();
       afficher();
       $('btn-excel').disabled = false;
+      $('btn-pdf').disabled = false;
     } catch (e) {
       $('resultat').hidden = true;
       message('ko', echapper(e.message));
@@ -81,25 +83,29 @@
     }
   });
 
-  $('btn-excel').addEventListener('click', async () => {
-    $('btn-excel').disabled = true;
-    $('btn-excel').textContent = 'Préparation…';
+  // Téléchargement d'un fichier produit par le serveur (Excel ou PDF), nommé avec le dossier s'il est saisi
+  async function telecharger(bouton, chemin, ext, libelle) {
+    $(bouton).disabled = true;
+    $(bouton).textContent = 'Préparation…';
     try {
-      const rep = await envoyer('/api/excel');
+      const rep = await envoyer(chemin);
       const blob = await rep.blob();
-      const nom = (/filename="([^"]+)"/.exec(rep.headers.get('Content-Disposition') || '') || [])[1] || 'Analyse FEC.xlsx';
+      const nom = (/filename="([^"]+)"/.exec(rep.headers.get('Content-Disposition') || '') || [])[1] || `Analyse FEC.${ext}`;
+      const dossier = $('dossier').value.trim().replace(/[\\/:*?"<>|]/g, ' ');
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = $('dossier').value.trim() ? `${nom.replace(/\.xlsx$/, '')} ${$('dossier').value.trim().replace(/[\\/:*?"<>|]/g, ' ')}.xlsx` : nom;
+      a.download = dossier ? `${nom.slice(0, -(ext.length + 1))} ${dossier}.${ext}` : nom;
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(a.href), 10000);
     } catch (e) {
       message('ko', echapper(e.message));
     } finally {
-      $('btn-excel').disabled = false;
-      $('btn-excel').textContent = 'Télécharger l’Excel';
+      $(bouton).disabled = false;
+      $(bouton).textContent = libelle;
     }
-  });
+  }
+  $('btn-excel').addEventListener('click', () => telecharger('btn-excel', '/api/excel', 'xlsx', 'Télécharger l’Excel'));
+  $('btn-pdf').addEventListener('click', () => telecharger('btn-pdf', '/api/pdf', 'pdf', 'Rapport PDF'));
 
   $('anomalies-seules').addEventListener('change', () => etat.rapport && afficher());
 

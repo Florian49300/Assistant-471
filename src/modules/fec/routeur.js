@@ -1,7 +1,7 @@
 'use strict';
 /**
  * Brique « Analyse du FEC » : dépôt d'un FEC, contrôles (classement des comptes, immobilisations, TVA et tiers),
- * résultat à l'écran et en Excel. Montée sous /fec.
+ * résultat à l'écran, en Excel et en rapport PDF par cycle comptable. Montée sous /fec.
  *
  * Garde-fous :
  *   - aucune connexion à Pennylane, aucune clé : l'analyse se fait uniquement sur le fichier déposé ;
@@ -14,6 +14,7 @@ const express = require('express');
 const { lireFec } = require('./lecture');
 const { analyser, OPTIONS_DEFAUT } = require('./controles');
 const { classeur } = require('./excel');
+const { creerPdf } = require('./rapport-pdf');
 
 const TAILLE_MAX = '60mb';
 const LIGNES_ECRAN = 300; // par contrôle à l'écran ; l'Excel contient tout
@@ -70,7 +71,7 @@ module.exports = function creerRouteur(ctx) {
     let fec;
     try { fec = lireFec(req.body); }
     catch (e) { throw new ErreurHttp(422, `FEC illisible : ${e.message}`); }
-    return analyser(fec, optionsDepuis(req.query));
+    return { fec, rapport: analyser(fec, optionsDepuis(req.query)) };
   }
 
   r.get('/', (req, res) => {
@@ -79,7 +80,7 @@ module.exports = function creerRouteur(ctx) {
   });
 
   r.post('/api/analyser', corpsBrut, (req, res) => {
-    const rapport = analyse(req);
+    const { rapport } = analyse(req);
     const s = rapport.synthese;
     journal(req, 'analyse', { outil: 'fec', lignes: s.lignes, ecritures: s.ecritures, anomalies: s.anomalies, a_verifier: s.aVerifier });
     res.json({
@@ -89,7 +90,7 @@ module.exports = function creerRouteur(ctx) {
   });
 
   r.post('/api/excel', corpsBrut, async (req, res) => {
-    const rapport = analyse(req);
+    const { rapport } = analyse(req);
     const buf = await classeur(rapport, { dossier: enTete(req, 'x-dossier'), fichier: enTete(req, 'x-nom-fichier') });
     journal(req, 'export_excel', { outil: 'fec', lignes: rapport.synthese.lignes, anomalies: rapport.synthese.anomalies, a_verifier: rapport.synthese.aVerifier });
     const nom = `Analyse FEC ${rapport.synthese.fin || ''}.xlsx`;
@@ -97,6 +98,14 @@ module.exports = function creerRouteur(ctx) {
       'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
       'Content-Disposition': `attachment; filename="${nom}"`,
     }).send(Buffer.from(buf));
+  });
+
+  // Rapport PDF par cycle comptable (balances âgées et délais de paiement clients / fournisseurs)
+  r.post('/api/pdf', corpsBrut, async (req, res) => {
+    const { fec, rapport } = analyse(req);
+    const buf = await creerPdf(rapport, fec, { dossier: enTete(req, 'x-dossier'), fichier: enTete(req, 'x-nom-fichier') });
+    journal(req, 'export_pdf', { outil: 'fec', lignes: rapport.synthese.lignes, anomalies: rapport.synthese.anomalies, a_verifier: rapport.synthese.aVerifier });
+    res.set({ 'Content-Type': 'application/pdf', 'Content-Disposition': `attachment; filename="Rapport FEC ${rapport.synthese.fin || ''}.pdf"` }).send(buf);
   });
 
   r.use('/api', (req, res) => res.status(404).json({ erreur: 'Introuvable' }));

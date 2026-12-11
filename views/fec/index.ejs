@@ -1,6 +1,6 @@
 <%- include('../partials/haut', { titre: 'Analyse du FEC' }) %>
 <h1>Analyse du FEC · Contrôle des écritures d'un dossier</h1>
-<p class="sous">Déposez le FEC d'un client (Pennylane, Ciel, Sage, Quadra…) : l'outil repère les comptes mal classés, les immobilisations passées en charges et les points de TVA et de tiers à regarder.</p>
+<p class="sous">Déposez le FEC d'un client (Pennylane, Ciel, Sage, Quadra…) : l'outil repère les comptes mal classés, les immobilisations passées en charges et les points de TVA et de tiers à regarder. Le rapport PDF reprend l'analyse par cycle comptable, avec les balances âgées et les délais de paiement clients et fournisseurs.</p>
 
 <div class="fec">
   <!-- 1. Fichier -->
@@ -28,6 +28,7 @@
     <div class="actions">
       <button id="btn-analyser" class="principal" disabled>Analyser</button>
       <button id="btn-excel" disabled>Télécharger l'Excel</button>
+      <button id="btn-pdf" disabled>Rapport PDF</button>
     </div>
     <div id="etat" class="etat" hidden></div>
   </section>
