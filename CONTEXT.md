@@ -129,6 +129,7 @@ Cette brique **reprend dans Pennylane les écritures** exportées du logiciel du
 | Client | Fiche | Fichier attendu | Journal | Correspondances | Validé sur |
 |---|---|---|---|---|---|
 | TECHNICAR 49 | `technicar-49.json` | export « Rimport » `.txt` à sections (`##Section Mvt`, `Tiers`, `Jnl`), tabulé, Windows-1252 ; seule la section **Mvt** est lue | VT → VT | 44571300 → **44571009** ; 70230000 et 706100 → **7061** ; comptes clients 411xxx repris tels quels (ils doivent exister dans Pennylane) | exemple fictif + extrait du fichier de nov. 2026 (lecture, sans envoi) |
+| BENEDICTE ARNAUD | `benedicte-arnaud.json` | même export « Rimport » Ciel, 4 journaux : HA, B2 (banque), VT, OD ; oct. 2025 à sept. 2026 | HA, B2, VT, OD → **même code, à confirmer** | comptes repris tels quels ; 401 et 411 absents créés à l'envoi ; pièce = n° de facture en VT, sinon journal + n° d'écriture Ciel (HA75108) ; libellé = nom du tiers en HA et B2 (le fichier n'a qu'une référence), libellé du fichier en VT et OD | exemple fictif (lecture, sans envoi) |
 
 **Création des comptes absents** (option `creationComptes` de la fiche, activée pour TECHNICAR 49 sur les comptes `411`) :
 
@@ -136,7 +137,7 @@ Cette brique **reprend dans Pennylane les écritures** exportées du logiciel du
 - Le nom vient de la section **Tiers** du fichier (colonne 5, sinon 2), à défaut du libellé du compte ou de l'écriture. Il est mis en majuscules, comme « 411LITOU – LITOU JEAN PAUL ».
 - À l'envoi, après confirmation (la boîte de confirmation cite les comptes), l'outil crée **seulement les comptes des écritures cochées** (`POST /ledger_accounts`). Pour un 411, Pennylane crée aussi la fiche client. L'outil relit ensuite le plan comptable et envoie les écritures.
 - Si la clé n'a pas le **droit d'écriture sur les comptes** (`ledger_accounts`), rien n'est créé, les écritures concernées ne partent pas et la raison est affichée.
-- Seuls les préfixes listés dans la fiche sont créés. Un compte d'un autre préfixe (7061, 44571009…) ou ambigu bloque toujours.
+- Seuls les préfixes listés dans la fiche sont créés (411 pour TECHNICAR 49, 401 et 411 pour BENEDICTE ARNAUD). Un compte d'un autre préfixe (7061, 44571009…) ou ambigu bloque toujours.
 - Le journal compte les comptes créés (`comptes_crees`) sans citer les noms de clients.
 
 Pour TECHNICAR 49, une écriture correspond à un n° d'écriture (1re colonne). Elle porte le n° de facture (`F14487`) et le nom du client comme libellé, sur chaque ligne, comme dans l'écriture Pennylane d'exemple F14225.
@@ -304,6 +305,7 @@ DEMO=1 npm start      # http://localhost:8000, mot de passe « demo »
 | 25/11/2026 | V6 : **brique TVS 2026** (calcul CO₂ + polluants, parc, JSON/CSV), validée sur les 8 cas de référence |
 | 26/11/2026 | V7 : **brique Import caisse** (ex-Pennylane DG) intégrée sous `/caisse` : connexion Microsoft, CSRF, journal nominatif ; 100 tests |
 | 08/12/2026 | V8 : **brique Rimport** (reprise d'écritures Ciel / Sage : FEC + export paramétré, multi-journaux, doublons par pièce + date) ; aucun client paramétré pour l'instant ; 112 tests |
+| 11/12/2026 | V8.9 : Rimport, **client BENEDICTE ARNAUD** ; modèles de pièce et de libellé par journal, valeur de secours « {tiers|libelle} », libellé de l'écriture sur toutes les lignes ; 138 tests |
 | 09/12/2026 | V8.8 : Import caisse, recherche des comptes « sans les zéros de fin » étendue aux comptes courts (530000000 = 53 / 530 dans l'API Pennylane) |
 | 09/12/2026 | V8.7 : LE GUIZ' BAR, commission cash back 708231 → 708225000 |
 | 09/12/2026 | V8.6 : Import caisse, **société LE GUIZ' BAR** (export EXPP, séparateur `|`, dates JJMMAAAA, comptes complétés à 9 caractères) ; 132 tests |
@@ -328,6 +330,7 @@ Le libellé du pôle sur l'accueil se règle avec la variable `PORTAIL_POLE` (d�
 ## 10. Points ouverts et pistes
 
 - **Rimport** : paramétrer les clients un par un à partir de leur export, puis faire un premier envoi d'une seule écriture par client.
+- **Rimport BENEDICTE ARNAUD** : confirmer les codes des journaux Pennylane (HA, VT, OD, B2 ?), et s'il faut reprendre la banque B2 et les OD de TVA (risque de doublon si la banque est déjà synchronisée dans Pennylane). Faire une analyse avec la clé : les comptes absents seront listés.
 - **Rimport TECHNICAR 49** : confirmer que 70230000 va bien en 7061. Vérifier que la clé API du dossier a le droit d'écriture sur les comptes (`ledger_accounts`), nécessaire pour créer les 411 absents. Contrôler dans Pennylane le premier compte créé (libellé, fiche client).
 
 - **Import caisse** : premier envoi réel depuis `/caisse`, puis arrêt de l'ancien service `pennylane-dg` et archivage de son dépôt. Les tâches par société restent celles de `docs/Pennylane_DG_contexte.md` §6 (BDP, COTE PISTE, SOLAU, HHM).

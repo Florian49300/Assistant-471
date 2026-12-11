@@ -1,0 +1,59 @@
+{
+  "id": "benedicte-arnaud",
+  "nom": "BENEDICTE ARNAUD",
+  "logiciel": "export « Rimport » Ciel (.txt à sections ##Section Mvt / Tiers / Jnl)",
+  "nomPennylane": "",
+  "format": "colonnes",
+  "fichier": {
+    "separateur": "tab",
+    "encodage": "auto",
+    "entete": false,
+    "section": "Mvt"
+  },
+  "_fichier": "Même format que TECHNICAR 49 : seule la section ##Section Mvt (les écritures) est lue ; la section Tiers sert aux noms.",
+  "colonnes": {
+    "numeroEcriture": 1,
+    "journal": 2,
+    "date": 3,
+    "compte": 4,
+    "compteLib": 5,
+    "montant": 6,
+    "sens": 7,
+    "libelle": 9,
+    "piece": 10
+  },
+  "_colonnes": "1 n° d'écriture Ciel, 2 journal, 3 date, 4 compte, 5 libellé du compte, 6 montant (« 1 658,00 »), 7 sens D/C, 9 libellé (« Fact. … » en VT, simple référence en HA, vide en banque), 10 n° de pièce.",
+  "formatDate": "JJ/MM/AAAA",
+  "regroupement": "numeroEcriture",
+
+  "journaux": {
+    "HA": "HA",
+    "VT": "VT",
+    "B2": "B2",
+    "OD": "OD"
+  },
+  "_journaux": "Codes Pennylane À CONFIRMER : par défaut le même code que Ciel. Un journal absent de Pennylane bloque ses écritures avec la raison affichée.",
+
+  "formatPiece": "{journalSource}{num}",
+  "formatsPieceParJournal": { "VT": "{piece}" },
+  "_pieces": "Ventes : n° de facture (25100201). Autres journaux : journal + n° d'écriture Ciel (HA75108, B275144), car les écritures de banque n'ont pas de n° de pièce et les références d'achat se répètent.",
+
+  "libellePiece": "{tiers|libelle|piece}",
+  "libellesParJournal": { "VT": "{libelle}", "OD": "{libelle}" },
+  "libelleLignes": "ecriture",
+  "_libelles": "Achats et banque : nom du fournisseur ou du client (compte 401 / 411), car le fichier n'a qu'une référence (« 011025 ») ou rien. Ventes et OD : libellé du fichier (« Fact. 25100201 … », « OD déclaration de TVA … »). Toutes les lignes reprennent le libellé de l'écriture.",
+
+  "comptesTiers": "general",
+  "comptes": {},
+  "_comptes": "Comptes repris tels quels (recherche Pennylane : numéro exact, puis sans les zéros de fin : 628600 = 6286). Correspondances à ajouter ici si un compte n'existe pas sous le même numéro.",
+
+  "tiers": {
+    "section": "Tiers",
+    "colonnes": { "compte": 1, "nom": 5, "nomSecours": 2 }
+  },
+  "creationComptes": {
+    "prefixes": ["401", "411"],
+    "majuscules": true
+  },
+  "_creationComptes": "Comptes fournisseurs 401 et clients 411 absents de Pennylane créés à l'envoi (après confirmation), avec le nom de la section Tiers. La clé API doit avoir le droit d'écriture sur les comptes."
+}

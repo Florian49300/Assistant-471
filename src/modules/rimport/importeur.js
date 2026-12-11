@@ -116,8 +116,12 @@ function lireTiers(texte, cfg) {
 }
 
 // ---------- Mise en forme ----------
+// « {a|b|c} » : première valeur non vide (ex. « {tiers|libelle} » = nom du tiers, sinon libellé du fichier)
 function formater(modele, valeurs) {
-  return String(modele || '{piece}').replace(/\{(\w+)\}/g, (_, k) => (valeurs[k] !== undefined ? String(valeurs[k]) : ''));
+  return String(modele || '{piece}').replace(/\{([\w|]+)\}/g, (_, k) => {
+    for (const cle of k.split('|')) if (valeurs[cle] !== undefined && String(valeurs[cle]).trim() !== '') return String(valeurs[cle]);
+    return '';
+  });
 }
 
 /**
@@ -213,7 +217,7 @@ function parser(texte, client) {
       groupes.set(cleGroupe, { jSrc, jPL: jPL || jSrc, piece, numEcr, date, libelle: lib, lignes: [], anomalies: [], alertes: [], dates: new Set() });
     }
     const g = groupes.get(cleGroupe);
-    g.lignes.push({ compte, libelleCompte: (lib || libCompte || compte).slice(0, 255), nomCompte: nomCompte.slice(0, 255), debit, credit });
+    g.lignes.push({ compteSource: compteFichier, compte, libelleCompte: (lib || libCompte || compte).slice(0, 255), nomCompte: nomCompte.slice(0, 255), debit, credit });
     g.anomalies.push(...anomalies);
     if (date) g.dates.add(date);
     if (!g.libelle && lib) g.libelle = lib;
@@ -225,9 +229,17 @@ function parser(texte, client) {
   for (const g of groupes.values()) {
     if (g.dates.size > 1) g.alertes.push(`lignes à des dates différentes (${[...g.dates].sort().join(', ')}) : date retenue ${g.date}`);
     if (!g.piece && regroupement !== 'numeroEcriture') g.anomalies.push('numéro de pièce vide');
-    const valeurs = { journal: g.jPL, journalSource: g.jSrc, piece: g.piece, num: g.numEcr, date: g.date || '', aaaa: (g.date || '').slice(0, 4), mm: (g.date || '').slice(5, 7) };
-    const pieceNum = formater(client.formatPiece || (fec ? '{journalSource}{num}' : '{piece}'), valeurs).slice(0, 100);
-    const libelle = formater(client.libellePiece || '{libelle}', { ...valeurs, libelle: g.libelle || pieceNum }).slice(0, 255) || pieceNum;
+    // {tiers} : nom du compte de tiers de l'écriture (préfixes de « libelleTiers », par défaut 401 et 411)
+    const prefTiers = (client.libelleTiers && client.libelleTiers.prefixes) || ['401', '411'];
+    const ligneTiers = g.lignes.find((x) => prefTiers.some((pre) => String(x.compteSource).startsWith(pre)));
+    const valeurs = { journal: g.jPL, journalSource: g.jSrc, piece: g.piece, num: g.numEcr, date: g.date || '', aaaa: (g.date || '').slice(0, 4), mm: (g.date || '').slice(5, 7), tiers: ligneTiers ? ligneTiers.nomCompte : '' };
+    // Modèles par journal du fichier (« formatsPieceParJournal », « libellesParJournal »), sinon modèle général
+    const modelePiece = (client.formatsPieceParJournal || {})[g.jSrc] || client.formatPiece || (fec ? '{journalSource}{num}' : '{piece}');
+    const pieceNum = formater(modelePiece, valeurs).slice(0, 100);
+    const modeleLib = (client.libellesParJournal || {})[g.jSrc] || client.libellePiece || '{libelle}';
+    const libelle = formater(modeleLib, { ...valeurs, libelle: g.libelle }).slice(0, 255) || pieceNum;
+    // « libelleLignes": "ecriture" » : chaque ligne reprend le libellé de l'écriture (utile quand le fichier n'a qu'une référence)
+    if (client.libelleLignes === 'ecriture') for (const x of g.lignes) x.libelleCompte = libelle;
     pieces.push({
       cle: `${g.jPL}|${pieceNum}|${g.date}`,
       journal: g.jPL,
