@@ -113,6 +113,12 @@ test('connexion réussie : nom affiché, accès aux dossiers, retour à la page 
   const p471 = await (await nav('/471')).text();
   assert.match(p471, /SARL Exemple Boulangerie/);
   assert.match(p471, /href="\/471\/dossier\/12345"/);
+  // Période par défaut : dernier exercice ouvert (démo : 2026) ; dates vides = toutes les opérations
+  const dossier = await (await nav('/471/dossier/12345')).text();
+  assert.match(dossier, /value="2026-01-01"/);
+  assert.match(dossier, /dernier exercice ouvert<\/b> dans Pennylane \(du 01\/01\/2026 au 31\/12\/2026\)/);
+  const tout = await (await nav('/471/dossier/12345?depuis=&jusqu=')).text();
+  assert.match(tout, /Revenir au dernier exercice ouvert/);
   const out = await nav('/logout');
   assert.equal(out.status, 302);
   assert.equal((await nav('/')).status, 302); // déconnecté

@@ -31,7 +31,7 @@ Depuis la V5, le site est un **portail multi-outils**, « Mes outils de gestion 
 | Consolidation | tous les sous-comptes 4716* et 4717* sont regroupés dans le tableau Dépenses et le tableau Recettes |
 | Libellé | souvent vide sur la ligne 471. Il est complété dans cet ordre : libellé de l'écriture (`ledger_entries.label`), puis libellé d'une autre ligne de la même écriture (en général la 512) |
 | Seuil | variable `SEUIL` en euros : les montants inférieurs sont ignorés (0 par défaut) |
-| Période | facultative, avec les champs Du / Au sur la page du dossier |
+| Période | **par défaut, le dernier exercice ouvert** du dossier (`GET /v2/fiscal_years`, le plus récent non clôturé ; mis en cache 10 min). Modifiable avec les champs Du / Au ; dates vides = toutes les opérations en attente. Sans la permission `fiscal_years:readonly` ou sans exercice ouvert : toutes les opérations, avec un message sur la page |
 | Montants | traités en **centimes entiers** pour éviter les erreurs d'arrondi |
 | Paiements fournisseurs sans facture (V9.2) | lignes des comptes **401*** non lettrées dont l'écriture mouvemente un compte de **banque 51*** (règlement sans facture d'achat rapprochée). Débit = paiement, crédit = remboursement reçu (montant négatif). Regroupées **par fournisseur** (libellé du compte 401). Lecture : comptes 401 et 51 (`ledger_accounts`), lignes 401 de la période, puis lignes des écritures concernées (filtre `ledger_entry_id`, repli écriture par écriture si refusé). Aucune permission supplémentaire sur le jeton. Le seuil `SEUIL` s'applique aussi |
 | 3e Excel | « Paiements fournisseurs sans facture » : **un seul fichier**, une partie par fournisseur (en-tête, paiements, sous-total), total général, onglet Récapitulatif (fournisseur, compte, nombre, montant) et onglet Comment remplir ; colonnes jaunes Nature de l'achat / Facture jointe ? / Commentaire. Joint au .eml, avec un 3e tableau dans le mail et une phrase dédiée dans les textes avant / après |
@@ -252,11 +252,12 @@ render.yaml          configuration Render (Blueprint)
 ## 5. API Pennylane utilisée
 
 Un **jeton cabinet** (Firm token), en **lecture seule**, est créé dans Pennylane > Paramètres du cabinet > Jetons du cabinet.
-Les permissions nécessaires sont `companies:readonly`, `ledger_accounts:readonly` et `ledger_entries:readonly`.
+Les permissions nécessaires sont `companies:readonly`, `ledger_accounts:readonly`, `ledger_entries:readonly` et `fiscal_years:readonly` (exercice ouvert, depuis le 21/12/2026).
 
 | Appel | Usage |
 |---|---|
 | `GET /api/external/firm/v1/companies?page=&per_page=` | liste des dossiers du cabinet (id, name, client_code) |
+| `GET /api/external/v2/fiscal_years` | exercices du dossier : période par défaut = dernier exercice ouvert |
 | `GET /api/external/v2/ledger_accounts` + filtre `number start_with 4716 / 4717` | ids des comptes d'attente |
 | `GET /api/external/v2/ledger_entry_lines` + filtres `ledger_account_id in`, `date gteq/lteq` | lignes 471 (pagination par curseur, limite 100) |
 | `GET /api/external/v2/ledger_entries` + filtre `id in` | libellés des écritures |
@@ -331,6 +332,7 @@ DEMO=1 npm start      # http://localhost:8000, mot de passe « demo »
 | 25/11/2026 | V6 : **brique TVS 2026** (calcul CO₂ + polluants, parc, JSON/CSV), validée sur les 8 cas de référence |
 | 26/11/2026 | V7 : **brique Import caisse** (ex-Pennylane DG) intégrée sous `/caisse` : connexion Microsoft, CSRF, journal nominatif ; 100 tests |
 | 08/12/2026 | V8 : **brique Rimport** (reprise d'écritures Ciel / Sage : FEC + export paramétré, multi-journaux, doublons par pièce + date) ; aucun client paramétré pour l'instant ; 112 tests |
+| 21/12/2026 | V9.3 : Assistant 471, période par défaut = **dernier exercice ouvert** (permission `fiscal_years:readonly` à ajouter au jeton) ; 172 tests |
 | 21/12/2026 | V9.2 : Assistant 471, **paiements fournisseurs sans facture** (401 passés en banque, non lettrés) : tableau par fournisseur sur la page, 3e Excel regroupé par fournisseur joint au mail ; 170 tests |
 | 11/12/2026 | V9.1 : Analyse du FEC, **rapport PDF par cycle comptable** avec balances âgées et délais de paiement clients / fournisseurs ; dépendances pdfkit, @fontsource/open-sans, @fontsource/montserrat ; 166 tests |
 | 11/12/2026 | V9 : **nouvelle brique Analyse du FEC** (`/fec`) : classement des comptes, immobilisations, TVA et tiers ; écran + Excel ; sans Pennylane ; 159 tests |

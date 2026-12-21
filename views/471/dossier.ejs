@@ -11,7 +11,15 @@
     <div><label for="jusqu">Au</label><input id="jusqu" type="date" name="jusqu" value="<%= jusqu %>"></div>
     <div><button class="btn sec" type="submit">Actualiser</button></div>
   </div>
-  <p class="muted" style="margin:10px 0 0">Laissez vide pour reprendre toutes les opérations en attente.</p>
+  <% if (origine === 'exercice') { %>
+  <p class="muted" style="margin:10px 0 0">Par défaut : <b>dernier exercice ouvert</b> dans Pennylane (du <%= dateFr(depuis) %> au <%= dateFr(jusqu) %>). <a href="?depuis=&amp;jusqu=">Toutes les opérations en attente</a></p>
+  <% } else if (origine === 'sans-permission') { %>
+  <p class="muted" style="margin:10px 0 0;color:#8a5a00">Exercice ouvert non lu : le jeton Pennylane n'a pas la permission « fiscal_years:readonly ». Toutes les opérations en attente sont reprises.</p>
+  <% } else if (origine === 'sans-exercice') { %>
+  <p class="muted" style="margin:10px 0 0">Aucun exercice ouvert trouvé dans Pennylane : toutes les opérations en attente sont reprises.</p>
+  <% } else { %>
+  <p class="muted" style="margin:10px 0 0">Dates vides = toutes les opérations en attente. <a href="?">Revenir au dernier exercice ouvert</a></p>
+  <% } %>
 </form>
 
 <% if (!n) { %>

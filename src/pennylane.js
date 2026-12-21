@@ -33,7 +33,7 @@ class Pennylane {
         continue;
       }
       if (r.status === 401) throw new PennylaneError('Jeton Pennylane refusé (expiré ou invalide).');
-      if (r.status === 403) throw new PennylaneError('Accès refusé par Pennylane : vérifiez les permissions du jeton.');
+      if (r.status === 403) throw new PennylaneError('Accès refusé par Pennylane : vérifiez les permissions du jeton.', 403);
       if (r.status === 404) throw new PennylaneError('Dossier introuvable ou non géré par le cabinet.');
       if (!r.ok) throw new PennylaneError(`Erreur Pennylane ${r.status} : ${(await r.text()).slice(0, 200)}`, r.status);
       return r.json();
@@ -69,6 +69,23 @@ class Pennylane {
       if (!items.length || (totalPages && page >= totalPages) || items.length < 100) break;
     }
     return out.sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
+  }
+
+  /**
+   * Dernier exercice ouvert du dossier : { debut, fin } (AAAA-MM-JJ), ou null s'il n'y en a pas.
+   * GET /v2/fiscal_years (permission « fiscal_years:readonly » du jeton). Un exercice est ouvert tant que son
+   * statut n'indique pas une clôture (closed, frozen, locked…). On prend le plus récent (date de début).
+   * Si le jeton n'a pas la permission, renvoie { erreur } : l'appelant reprend alors toutes les opérations.
+   */
+  async exerciceOuvert(companyId) {
+    let items;
+    try {
+      items = await this.toutesLesPages('fiscal_years', { limit: 100 }, companyId);
+    } catch (e) {
+      if (e instanceof PennylaneError) return { erreur: e.statut === 403 || /Accès refusé/.test(e.message) ? 'permission' : e.message };
+      throw e;
+    }
+    return choisirExercice(items);
   }
 
   /** { ledger_account_id: numéro } pour les comptes 4716* et 4717*. */
@@ -196,8 +213,24 @@ class Pennylane {
   }
 }
 
+/** Exercice ouvert le plus récent parmi la liste Pennylane (champs tolérés : start / finish, start_date / end_date…). */
+function choisirExercice(items) {
+  const date = (v) => (v ? String(v).slice(0, 10) : null);
+  const exercices = (items || []).map((x) => ({
+    debut: date(x.start ?? x.start_date ?? x.started_at ?? x.begin),
+    fin: date(x.finish ?? x.end ?? x.end_date ?? x.finished_at ?? x.finish_date),
+    ferme: x.closed === true || x.is_closed === true || /clos|clot|frozen|locked|archiv/i.test(String(x.status ?? x.state ?? '')),
+  })).filter((x) => x.debut && x.fin);
+  const ouverts = exercices.filter((x) => !x.ferme).sort((a, b) => b.debut.localeCompare(a.debut));
+  return ouverts.length ? { debut: ouverts[0].debut, fin: ouverts[0].fin } : null;
+}
+
 /** Données fictives : aucun appel à Pennylane. */
 class Demo {
+  async exerciceOuvert() {
+    return { debut: '2026-01-01', fin: '2026-12-31' };
+  }
+
   async dossiers() {
     return [
       { id: '12345', nom: 'SARL Exemple Boulangerie', code: 'BOUL01' },
@@ -252,4 +285,4 @@ class Demo {
   }
 }
 
-module.exports = { Pennylane, Demo, PennylaneError };
+module.exports = { Pennylane, Demo, PennylaneError, choisirExercice };

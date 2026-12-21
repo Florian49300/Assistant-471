@@ -55,18 +55,39 @@ module.exports = function creerRouteur(ctx) {
     return d;
   }
 
-  function periode(req) {
+  /**
+   * Période d'analyse. Par défaut (aucune date dans la demande) : le dernier exercice ouvert du dossier dans Pennylane.
+   * Dès que la demande contient les champs « depuis » / « jusqu » (même vides), ce sont eux qui comptent :
+   * vides = toutes les opérations en attente.
+   */
+  const exercices = new Map(); // companyId -> { t, valeur } (cache 10 min)
+  async function exerciceDe(companyId) {
+    const c = exercices.get(companyId);
+    if (c && Date.now() - c.t < 10 * 60 * 1000) return c.valeur;
+    const valeur = await client().exerciceOuvert(companyId);
+    if (!(valeur && valeur.erreur)) exercices.set(companyId, { t: Date.now(), valeur });
+    return valeur;
+  }
+
+  async function periode(req, companyId) {
     const src = { ...req.query, ...(req.body || {}) };
     const ok = (v) => !v || (/^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v)));
-    const depuis = String(src.depuis || '');
-    const jusqu = String(src.jusqu || '');
-    if (!ok(depuis) || !ok(jusqu)) throw new HttpError(400, 'Date invalide.');
-    return { depuis: depuis || null, jusqu: jusqu || null };
+    if ('depuis' in src || 'jusqu' in src) {
+      const depuis = String(src.depuis || '');
+      const jusqu = String(src.jusqu || '');
+      if (!ok(depuis) || !ok(jusqu)) throw new HttpError(400, 'Date invalide.');
+      return { depuis: depuis || null, jusqu: jusqu || null, origine: 'saisie' };
+    }
+    const ex = await exerciceDe(companyId);
+    if (ex && ex.debut) return { depuis: ex.debut, jusqu: ex.fin, origine: 'exercice' };
+    return { depuis: null, jusqu: null, origine: ex && ex.erreur === 'permission' ? 'sans-permission' : 'sans-exercice' };
   }
 
   async function extraire(req) {
     const info = await dossierParId(req.params.id);
-    return client().extraire(info.id, info.nom, { ...periode(req), seuil: SEUIL });
+    const p = await periode(req, info.id);
+    const d = await client().extraire(info.id, info.nom, { depuis: p.depuis, jusqu: p.jusqu, seuil: SEUIL });
+    return { d, p };
   }
 
   r.get('/', async (req, res) => {
@@ -75,8 +96,8 @@ module.exports = function creerRouteur(ctx) {
   });
 
   r.get('/dossier/:id', async (req, res) => {
-    const d = await extraire(req);
-    const { depuis, jusqu } = periode(req);
+    const { d, p } = await extraire(req);
+    const { depuis, jusqu } = p;
     journal(req, 'consultation', { outil: '471', dossier: d.nom, dossier_id: d.companyId, operations: d.operations.length, paiements_fournisseurs: nbFournisseurs(d) });
     res.render('471/dossier', {
       d,
@@ -88,6 +109,7 @@ module.exports = function creerRouteur(ctx) {
       nbFournisseurs: nbFournisseurs(d),
       depuis: depuis || '',
       jusqu: jusqu || '',
+      origine: p.origine,
       objet: objetMail(d),
       avant: texteAvant(d),
       apres: texteApres(d),
@@ -97,7 +119,7 @@ module.exports = function creerRouteur(ctx) {
   });
 
   r.post('/dossier/:id/eml', verifierCsrf, async (req, res) => {
-    const d = await extraire(req);
+    const { d } = await extraire(req);
     if (!d.operations.length && !nbFournisseurs(d)) throw new HttpError(400, 'Aucune opération à justifier pour ce dossier.');
     const destinataire = String(req.body.destinataire || '').replace(/[\r\n]/g, '').trim();
     const texte = (champ) => String(req.body[champ] || '').replace(/\r\n/g, '\n').trim() || null;
@@ -113,7 +135,7 @@ module.exports = function creerRouteur(ctx) {
   });
 
   r.post('/dossier/:id/excel/fournisseurs', verifierCsrf, async (req, res) => {
-    const d = await extraire(req);
+    const { d } = await extraire(req);
     if (!nbFournisseurs(d)) throw new HttpError(400, 'Aucun paiement fournisseur sans facture pour ce dossier.');
     journal(req, 'excel', { outil: '471', type: 'fournisseurs', dossier: d.nom, dossier_id: d.companyId });
     telechargement(res, nomExcelFournisseurs(d), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', await excelFournisseursBuffer(d));
@@ -122,7 +144,7 @@ module.exports = function creerRouteur(ctx) {
   r.post('/dossier/:id/excel/:type', verifierCsrf, async (req, res) => {
     const type = req.params.type;
     if (!TYPES[type]) throw new HttpError(404, 'Fichier inconnu.');
-    const d = await extraire(req);
+    const { d } = await extraire(req);
     journal(req, 'excel', { outil: '471', type, dossier: d.nom, dossier_id: d.companyId });
     telechargement(res, nomExcel(d, type), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', await excelBuffer(d, type));
   });

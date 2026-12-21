@@ -35,7 +35,7 @@ Le .eml s'ouvre dans Outlook comme un nouveau message prêt à envoyer.
 
 Dans Pennylane, allez dans **Paramètres du cabinet > Jetons du cabinet > Générer un jeton API**.
 
-- Permissions, en **lecture seule** : `companies:readonly`, `ledger_accounts:readonly`, `ledger_entries:readonly`
+- Permissions, en **lecture seule** : `companies:readonly`, `ledger_accounts:readonly`, `ledger_entries:readonly`, `fiscal_years:readonly`
 - Une date d'expiration, par exemple 1 an. Notez-la pour le renouveler à temps.
 
 Le jeton ne s'affiche qu'une fois : copiez-le tout de suite.

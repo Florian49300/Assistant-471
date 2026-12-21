@@ -153,3 +153,28 @@ test('fournisseurs seuls (pas d\'opération 471) : mail sans phrase sur les comp
   assert.match(eml, /X_paiements_fournisseurs_sans_facture\.xlsx/);
   assert.doesNotMatch(eml, /depenses_a_justifier/);
 });
+
+// ---------- Période par défaut : dernier exercice ouvert ----------
+test('exercice : le plus récent des exercices ouverts (clôturés ignorés)', () => {
+  const { choisirExercice } = require('../src/pennylane');
+  assert.deepEqual(choisirExercice([
+    { id: 1, start: '2024-01-01', finish: '2024-12-31', status: 'closed' },
+    { id: 2, start: '2025-01-01', finish: '2025-12-31', status: 'open' },
+    { id: 3, start: '2026-01-01', finish: '2026-12-31', status: 'open' },
+  ]), { debut: '2026-01-01', fin: '2026-12-31' });
+  assert.deepEqual(choisirExercice([
+    { start_date: '2025-07-01', end_date: '2026-06-30', closed: false },
+    { start_date: '2026-07-01', end_date: '2027-06-30', status: 'frozen' },
+  ]), { debut: '2025-07-01', fin: '2026-06-30' });
+  assert.equal(choisirExercice([{ start: '2025-01-01', finish: '2025-12-31', status: 'closed' }]), null);
+  assert.equal(choisirExercice([]), null);
+});
+
+test('exercice : jeton sans la permission fiscal_years → { erreur: "permission" }', async () => {
+  const { PennylaneError } = require('../src/pennylane');
+  const pl = new Pennylane('x');
+  pl.get = async () => { throw new PennylaneError('Accès refusé par Pennylane : vérifiez les permissions du jeton.', 403); };
+  assert.deepEqual(await pl.exerciceOuvert('1'), { erreur: 'permission' });
+  pl.get = async (url) => (url.endsWith('/fiscal_years') ? { items: [{ start: '2026-01-01', finish: '2026-12-31', status: 'open' }], has_more: false } : null);
+  assert.deepEqual(await pl.exerciceOuvert('1'), { debut: '2026-01-01', fin: '2026-12-31' });
+});
