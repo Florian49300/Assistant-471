@@ -56,7 +56,7 @@ module.exports = function creerRouteur(ctx) {
   }
 
   /**
-   * Période d'analyse. Par défaut (aucune date dans la demande) : le dernier exercice ouvert du dossier dans Pennylane.
+   * Période d'analyse. Par défaut (aucune date dans la demande) : le premier exercice ouvert après le dernier exercice clôturé du dossier dans Pennylane.
    * Dès que la demande contient les champs « depuis » / « jusqu » (même vides), ce sont eux qui comptent :
    * vides = toutes les opérations en attente.
    */

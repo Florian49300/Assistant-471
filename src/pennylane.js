@@ -72,9 +72,10 @@ class Pennylane {
   }
 
   /**
-   * Dernier exercice ouvert du dossier : { debut, fin } (AAAA-MM-JJ), ou null s'il n'y en a pas.
+   * Exercice à analyser : { debut, fin } (AAAA-MM-JJ), ou null s'il n'y en a pas.
    * GET /v2/fiscal_years (permission « fiscal_years:readonly » du jeton). Un exercice est ouvert tant que son
-   * statut n'indique pas une clôture (closed, frozen, locked…). On prend le plus récent (date de début).
+   * statut n'indique pas une clôture (closed, frozen, locked…). On prend le PREMIER exercice ouvert qui suit
+   * le dernier exercice clôturé (ex. 2024 clôturé, 2025 et 2026 ouverts → 2025).
    * Si le jeton n'a pas la permission, renvoie { erreur } : l'appelant reprend alors toutes les opérations.
    */
   async exerciceOuvert(companyId) {
@@ -213,7 +214,10 @@ class Pennylane {
   }
 }
 
-/** Exercice ouvert le plus récent parmi la liste Pennylane (champs tolérés : start / finish, start_date / end_date…). */
+/**
+ * Exercice à analyser : le premier exercice ouvert après le dernier exercice clôturé
+ * (champs tolérés : start / finish, start_date / end_date…).
+ */
 function choisirExercice(items) {
   const date = (v) => (v ? String(v).slice(0, 10) : null);
   const exercices = (items || []).map((x) => ({
@@ -221,7 +225,10 @@ function choisirExercice(items) {
     fin: date(x.finish ?? x.end ?? x.end_date ?? x.finished_at ?? x.finish_date),
     ferme: x.closed === true || x.is_closed === true || /clos|clot|frozen|locked|archiv/i.test(String(x.status ?? x.state ?? '')),
   })).filter((x) => x.debut && x.fin);
-  const ouverts = exercices.filter((x) => !x.ferme).sort((a, b) => b.debut.localeCompare(a.debut));
+  // Premier exercice ouvert après le dernier exercice clôturé (le plus ancien ouvert s'il n'y a aucune clôture)
+  const clotures = exercices.filter((x) => x.ferme).sort((a, b) => b.fin.localeCompare(a.fin));
+  const apres = clotures.length ? clotures[0].fin : '';
+  const ouverts = exercices.filter((x) => !x.ferme && x.debut > apres).sort((a, b) => a.debut.localeCompare(b.debut));
   return ouverts.length ? { debut: ouverts[0].debut, fin: ouverts[0].fin } : null;
 }
 

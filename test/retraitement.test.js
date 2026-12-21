@@ -154,18 +154,31 @@ test('fournisseurs seuls (pas d\'opération 471) : mail sans phrase sur les comp
   assert.doesNotMatch(eml, /depenses_a_justifier/);
 });
 
-// ---------- Période par défaut : dernier exercice ouvert ----------
-test('exercice : le plus récent des exercices ouverts (clôturés ignorés)', () => {
+// ---------- Période par défaut : premier exercice ouvert après le dernier exercice clôturé ----------
+test('exercice : premier exercice ouvert après le dernier exercice clôturé', () => {
   const { choisirExercice } = require('../src/pennylane');
+  // 2024 clôturé, 2025 et 2026 ouverts → 2025 (ordre de la liste Pennylane sans importance)
   assert.deepEqual(choisirExercice([
+    { id: 3, start: '2026-01-01', finish: '2026-12-31', status: 'open' },
     { id: 1, start: '2024-01-01', finish: '2024-12-31', status: 'closed' },
     { id: 2, start: '2025-01-01', finish: '2025-12-31', status: 'open' },
-    { id: 3, start: '2026-01-01', finish: '2026-12-31', status: 'open' },
-  ]), { debut: '2026-01-01', fin: '2026-12-31' });
+  ]), { debut: '2025-01-01', fin: '2025-12-31' });
+  // Un exercice ancien resté ouvert avant la dernière clôture est ignoré
   assert.deepEqual(choisirExercice([
+    { start: '2023-01-01', finish: '2023-12-31', status: 'open' },
+    { start: '2024-01-01', finish: '2024-12-31', status: 'closed' },
+    { start: '2025-01-01', finish: '2025-12-31', status: 'open' },
+  ]), { debut: '2025-01-01', fin: '2025-12-31' });
+  // Aucune clôture : le plus ancien exercice ouvert
+  assert.deepEqual(choisirExercice([
+    { start_date: '2026-07-01', end_date: '2027-06-30', closed: false },
     { start_date: '2025-07-01', end_date: '2026-06-30', closed: false },
-    { start_date: '2026-07-01', end_date: '2027-06-30', status: 'frozen' },
   ]), { debut: '2025-07-01', fin: '2026-06-30' });
+  // Tout est clôturé après : rien d'ouvert après la dernière clôture
+  assert.equal(choisirExercice([
+    { start: '2025-01-01', finish: '2025-12-31', status: 'open' },
+    { start: '2026-01-01', finish: '2026-12-31', status: 'frozen' },
+  ]), null);
   assert.equal(choisirExercice([{ start: '2025-01-01', finish: '2025-12-31', status: 'closed' }]), null);
   assert.equal(choisirExercice([]), null);
 });
