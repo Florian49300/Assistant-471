@@ -38,7 +38,7 @@ Langue de l'interface et des réponses : **français**.
 | `exLCD` | booléen | non | Location courte durée ≤ 1 mois civil ou 30 jours consécutifs |
 | `declare` | nombre (€) | non | Montant déclaré à contrôler |
 
-Paramètre global : `polMode` = `annuel` (défaut) \| `mars` (voir §4.3).
+Tarif polluants : **tarif 2025 du 01/01 au 28/02, tarif 2026 du 01/03 au 31/12** (voir §4.3). Il n'y a plus de paramètre à choisir (l'ancien `polMode` des fichiers est ignoré).
 
 ### 2.1 Énergies
 
@@ -95,15 +95,16 @@ Calcul du tarif annuel : pour chaque tranche, `unités = min(valeur, haute) − 
 
 ### 4.3 Taxe polluants – tarifs annuels
 
-| Catégorie | Avant 01/03/2026 (ancien) | 2026 (LF 2026) | 2027 (pour info) |
+| Catégorie | Tarif 2025 (du 01/01 au 28/02/2026) | Tarif 2026 (du 01/03 au 31/12/2026) | 2027 (pour info) |
 |---|---|---|---|
 | E – électrique / hydrogène | 0 € | 0 € | 0 € |
 | 1 – allumage commandé Euro 5/6 (Crit'Air 1) | 100 € | **130 €** | 160 € |
 | Plus polluants (diesels, Crit'Air 2 à 5, non classés) | 500 € | **650 €** | 800 € |
 
-Point ouvert : l'art. 58 LF 2026 entre en vigueur au **01/03/2026**.
-- `polMode = annuel` (défaut, lecture usuelle) : tarif 2026 × jours / 365.
-- `polMode = mars` : ancien tarif × jours affectés du 01/01 au 28/02 / 365 + tarif 2026 × jours affectés du 01/03 au 31/12 / 365.
+Règle retenue par le cabinet (21/12/2026) : l'art. 58 LF 2026 entre en vigueur au **01/03/2026**. Les **2 premiers mois** (01/01 au 28/02, 59 jours) suivent le **tarif 2025** (colonne « avant 01/03/2026 »), les **10 autres mois** (01/03 au 31/12, 306 jours) le **tarif 2026** :
+`taxePolluants = arrondi((tarif2025 × jours affectés du 01/01 au 28/02 + tarif2026 × jours affectés du 01/03 au 31/12) / 365)`.
+Exemple, essence Euro 5/6 sur l'année : (100 × 59 + 130 × 306) / 365 = 125,15 → **125 €** ; gazole : (500 × 59 + 650 × 306) / 365 = 625,75 → **626 €**.
+La taxe CO₂ reste au barème 2026 toute l'année (§4.1).
 
 ---
 
@@ -113,7 +114,7 @@ Point ouvert : l'art. 58 LF 2026 entre en vigueur au **01/03/2026**.
 2. `nbJours` = nombre de jours d'affectation en 2026 ; `prorata = nbJours / 365` (2026 non bissextile).
 3. Taxe CO₂ : `tarifAnnuelCO2` = barème (§4.1) appliqué à la valeur retenue (après abattement E85) ; 0 si électrique/hydrogène.
 4. `taxeCO2 = arrondi(tarifAnnuelCO2 × prorata)`.
-5. `taxePolluants = arrondi(tarifPolluants × prorata)` (ou formule `mars`).
+5. `taxePolluants` selon la formule du §4.3 (tarif 2025 jusqu'au 28/02, tarif 2026 ensuite).
 6. Si une exonération est cochée → `taxeCO2 = taxePolluants = 0`.
 7. `total = taxeCO2 + taxePolluants`.
 8. Si `declare` renseigné : `ecart = declare − total` ; conforme si |écart| ≤ 1 €.
@@ -140,13 +141,13 @@ Parc : total du parc = Σ des totaux véhicules ; écart du parc calculé sur le
 
 | # | Véhicule | Attendu |
 |---|---|---|
-| 1 | Essence, 1re immat. 10/05/2021, WLTP 100 g/km, 365 j | CO₂ 213 € + polluants 130 € = **343 €** |
-| 2 | Gazole, 10/05/2021, WLTP 180 g/km, 365 j | CO₂ 3 608 € + 650 € = **4 258 €** |
-| 3 | Gazole, 10/05/2015, NEDC 120 g/km, 365 j | CO₂ 1 204 € + 650 € = **1 854 €** |
+| 1 | Essence, 1re immat. 10/05/2021, WLTP 100 g/km, 365 j | CO₂ 213 € + polluants 125 € = **338 €** |
+| 2 | Gazole, 10/05/2021, WLTP 180 g/km, 365 j | CO₂ 3 608 € + 626 € = **4 234 €** |
+| 3 | Gazole, 10/05/2015, NEDC 120 g/km, 365 j | CO₂ 1 204 € + 626 € = **1 830 €** |
 | 4 | Idem #3, du 01/04 au 30/09/2026 (183 j) | CO₂ 604 € + 326 € = **930 €** |
 | 5 | E85, 01/01/2022, WLTP 150 g/km (retenu 90), 183 j | tarif 173 € → CO₂ 87 € + 65 € = **152 €** |
-| 6 | Idem #5, 365 j, `polMode = mars` | CO₂ 173 € + polluants 125 € = **298 €** |
-| 7 | Essence, 01/01/2000, PA 7 CV, 365 j | CO₂ 19 500 € + 650 € = **20 150 €** |
+| 6 | Idem #5, 365 j | CO₂ 173 € + polluants 125 € = **298 €** |
+| 7 | Essence, 01/01/2000, PA 7 CV, 365 j | CO₂ 19 500 € + 626 € = **20 126 €** |
 | 8 | Électrique, toute date | **0 €** |
 
 Détail #1 (WLTP 100 g) : 4×0 + 41×1 + 8×2 + 32×3 + 15×4 = 213 €.
@@ -160,12 +161,11 @@ Détail #1 (WLTP 100 g) : 4×0 + 41×1 + 8×2 + 32×3 + 15×4 = 213 €.
 
 ```json
 {
-  "version": 1,
+  "version": 2,
   "annee": 2026,
-  "polMode": "annuel",
   "vehicles": [
     {"plaque":"AB-123-CD","dateImmat":"2021-05-10","methode":"auto","energie":"essence",
-     "co2":"100","cv":"","euro":"auto","declare":"343",
+     "co2":"100","cv":"","euro":"auto","declare":"338",
      "exFauteuil":false,"exEI":false,"exActivite":false,"exLCD":false,
      "days":[[0,364]]}
   ]
@@ -179,7 +179,7 @@ Détail #1 (WLTP 100 g) : 4×0 + 41×1 + 8×2 + 32×3 + 15×4 = 213 €.
 
 - Répondre en français, de façon concise, en montrant le détail du calcul (tranches, prorata, arrondi).
 - Demander les données manquantes indispensables (date de 1re immatriculation, énergie, CO₂ ou CV, période d'affectation) plutôt que de les supposer.
-- Signaler le point ouvert sur la date d'application des tarifs polluants (01/03/2026) lorsqu'il affecte le résultat.
+- Tarif polluants : 2025 du 01/01 au 28/02, 2026 du 01/03 au 31/12 (règle du cabinet, art. 58 LF 2026 en vigueur au 01/03/2026).
 - Rappeler que l'outil est une aide à la vérification et ne remplace pas l'analyse d'un professionnel.
 
 ## 10. Références

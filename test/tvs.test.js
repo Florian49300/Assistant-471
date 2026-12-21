@@ -9,19 +9,19 @@ const AVRIL_SEPT = [[TVS.indexJour('2026-04-01'), TVS.indexJour('2026-09-30')]];
 const v = (o) => ({ methode: 'auto', euro: 'auto', days: ANNEE, ...o });
 
 const CAS = [
-  ['#1 essence WLTP 100', v({ energie: 'essence', dateImmat: '2021-05-10', co2: 100 }), 'annuel', [213, 130, 343]],
-  ['#2 gazole WLTP 180', v({ energie: 'diesel', dateImmat: '2021-05-10', co2: 180 }), 'annuel', [3608, 650, 4258]],
-  ['#3 gazole NEDC 120', v({ energie: 'diesel', dateImmat: '2015-05-10', co2: 120 }), 'annuel', [1204, 650, 1854]],
-  ['#4 gazole NEDC 120, 01/04-30/09', v({ energie: 'diesel', dateImmat: '2015-05-10', co2: 120, days: AVRIL_SEPT }), 'annuel', [604, 326, 930]],
-  ['#5 E85 WLTP 150, 183 j', v({ energie: 'e85', dateImmat: '2022-01-01', co2: 150, days: AVRIL_SEPT }), 'annuel', [87, 65, 152]],
-  ['#6 E85 WLTP 150, 365 j, mode mars', v({ energie: 'e85', dateImmat: '2022-01-01', co2: 150 }), 'mars', [173, 125, 298]],
-  ['#7 essence PA 7 CV', v({ energie: 'essence', dateImmat: '2000-01-01', cv: 7 }), 'annuel', [19500, 650, 20150]],
-  ['#8 électrique', v({ energie: 'elec', dateImmat: '2023-06-01' }), 'annuel', [0, 0, 0]],
+  ['#1 essence WLTP 100', v({ energie: 'essence', dateImmat: '2021-05-10', co2: 100 }), [213, 125, 338]],
+  ['#2 gazole WLTP 180', v({ energie: 'diesel', dateImmat: '2021-05-10', co2: 180 }), [3608, 626, 4234]],
+  ['#3 gazole NEDC 120', v({ energie: 'diesel', dateImmat: '2015-05-10', co2: 120 }), [1204, 626, 1830]],
+  ['#4 gazole NEDC 120, 01/04-30/09', v({ energie: 'diesel', dateImmat: '2015-05-10', co2: 120, days: AVRIL_SEPT }), [604, 326, 930]],
+  ['#5 E85 WLTP 150, 183 j', v({ energie: 'e85', dateImmat: '2022-01-01', co2: 150, days: AVRIL_SEPT }), [87, 65, 152]],
+  ['#6 E85 WLTP 150, 365 j', v({ energie: 'e85', dateImmat: '2022-01-01', co2: 150 }), [173, 125, 298]],
+  ['#7 essence PA 7 CV', v({ energie: 'essence', dateImmat: '2000-01-01', cv: 7 }), [19500, 626, 20126]],
+  ['#8 électrique', v({ energie: 'elec', dateImmat: '2023-06-01' }), [0, 0, 0]],
 ];
 
-for (const [nom, veh, mode, [co2, pol, total]] of CAS) {
+for (const [nom, veh, [co2, pol, total]] of CAS) {
   test(`cas de référence ${nom}`, () => {
-    const r = TVS.calculerVehicule(veh, mode);
+    const r = TVS.calculerVehicule(veh);
     assert.deepEqual([r.taxeCO2, r.taxePolluants, r.total], [co2, pol, total]);
     assert.deepEqual(r.alertes, []);
   });
@@ -56,7 +56,7 @@ test('exonération : 0 € ; écart et conformité ±1 €', () => {
   assert.equal(r.total, 0);
   assert.equal(r.conforme, true);
   assert.match(r.exoneration, /courte durée/);
-  const d = TVS.calculerVehicule(v({ ...CAS[0][1], declare: '344' }));
+  const d = TVS.calculerVehicule(v({ ...CAS[0][1], declare: '339' }));
   assert.equal(d.ecart, 1);
   assert.equal(d.conforme, true);
   assert.equal(TVS.calculerVehicule(v({ ...CAS[0][1], declare: '300' })).conforme, false);
@@ -73,11 +73,23 @@ test('jours : 365 booléens ou périodes ; parc et CSV', () => {
   const bools = new Array(365).fill(false).map((_, i) => i >= 90 && i <= 272);
   assert.equal(TVS.calculerVehicule(v({ ...CAS[3][1], days: bools })).total, 930);
   assert.deepEqual(TVS.periodes(bools), [[90, 272]]);
-  const parc = { polMode: 'annuel', vehicles: [{ ...CAS[0][1], plaque: 'AB-123-CD', declare: '343' }, CAS[1][1]] };
+  const parc = { vehicles: [{ ...CAS[0][1], plaque: 'AB-123-CD', declare: '338' }, CAS[1][1]] };
   const p = TVS.calculerParc(parc);
-  assert.equal(p.totaux.total, 343 + 4258);
+  assert.equal(p.totaux.total, 338 + 4234);
   assert.equal(p.totaux.ecart, 0); // écart sur les seuls véhicules déclarés
   const csv = TVS.exportCSV(parc);
   assert.ok(csv.startsWith('﻿Plaque;'));
-  assert.match(csv, /AB-123-CD;2021-05-10;Essence;WLTP;100;100;365;1,0000;213;213;1;130;;343;343;0;Conforme;/);
+  assert.match(csv, /AB-123-CD;2021-05-10;Essence;WLTP;100;100;365;1,0000;213;213;1;125;;338;338;0;Conforme;/);
+  assert.match(csv, /Tarif polluants;tarif 2025 du 01\/01 au 28\/02\/2026, tarif 2026 du 01\/03 au 31\/12\/2026/);
+});
+
+test('polluants : tarif 2025 du 01/01 au 28/02, tarif 2026 du 01/03 au 31/12 (un seul arrondi)', () => {
+  // Gazole, janvier-février seulement (59 j) : 500 × 59 / 365 = 80,82 → 81
+  const jf = TVS.calculerVehicule(v({ energie: 'diesel', dateImmat: '2021-05-10', co2: 180, days: [[0, 58]] }));
+  assert.deepEqual([jf.joursAvantMars, jf.joursDepuisMars, jf.taxePolluants], [59, 0, 81]);
+  // Essence Euro 5/6, année entière : (100 × 59 + 130 × 306) / 365 = 125,15 → 125
+  const an = TVS.calculerVehicule(CAS[0][1]);
+  assert.deepEqual([an.joursAvantMars, an.joursDepuisMars, an.tarifPolluants2025, an.tarifPolluants, an.taxePolluants], [59, 306, 100, 130, 125]);
+  // Un ancien fichier avec polMode « annuel » est calculé avec la même règle
+  assert.equal(TVS.calculerParc({ polMode: 'annuel', vehicles: [CAS[0][1]] }).totaux.taxePolluants, 125);
 });

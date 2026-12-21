@@ -54,14 +54,12 @@ La référence complète est **`docs/TVS_2026_contexte.md`** : barèmes, algorit
 **Saisie**
 
 - Par véhicule : immatriculation, 1re immatriculation, énergie, barème (automatique ou forcé), CO₂ ou CV, norme Euro, périodes d'affectation, exonérations et montant déclaré.
-- Pour tout le parc : le nom du client et le **mode tarif polluants**.
-  - `annuel` (par défaut) : tarif 2026 sur toute l'année.
-  - `mars` : ancien tarif jusqu'au 28/02, puis tarif 2026. C'est le point ouvert de l'art. 58 de la LF 2026.
+- Pour tout le parc : le nom du client. **Tarif polluants** (depuis le 21/12/2026, plus d'option) : **tarif 2025 du 01/01 au 28/02, tarif 2026 du 01/03 au 31/12**, au prorata des jours d'affectation (un seul arrondi) ; la taxe CO₂ reste au barème 2026 toute l'année.
 
 **Affichage**
 
 - Par véhicule : le total dû, le détail par tranche, le prorata et l'arrondi, le statut **Conforme / Écart** (tolérance de 1 €) et les alertes (jours avant immatriculation, CO₂ ou CV manquant).
-- Lorsque le résultat en dépend, un rappel du point ouvert sur les tarifs polluants au 01/03/2026.
+- Le détail de la taxe polluants : jours du 01/01 au 28/02 au tarif 2025, jours du 01/03 au 31/12 au tarif 2026.
 - Un récapitulatif du parc. L'écart du parc n'est calculé que sur les véhicules qui ont un montant déclaré.
 
 **Mise à jour annuelle** (TVS 2027…) : dupliquer la brique, puis adapter `BAREMES`, `POLLUANTS`, `ANNEE` et `NB_JOURS` dans `calcul.js`, ainsi que les cas de test.
@@ -88,6 +86,8 @@ La référence métier complète est **`docs/Pennylane_DG_contexte.md`** : soci�
 - Le **journal** note, au nom de la personne : `connexion_pennylane` (avec le dossier ouvert), `analyse` (nombre de pièces prêtes, bloquées, déjà envoyées) et `envoi_pennylane` (pièces créées et montant).
 
 **Clé API Pennylane**
+
+- Pour **envoyer**, la clé du dossier doit avoir **Écritures comptables en lecture et écriture** (`ledger_entries:all`) ; en lecture seule, l'analyse passe mais l'envoi est refusé (403, message « clé en lecture seule », cas SOLAU du 21/12/2026). Journaux et Comptes en lecture suffisent (Comptes en écriture pour la création de comptes du Rimport).
 
 - Il y a toujours **une clé par société**. Elle est collée dans la page et vidée au changement de société.
 - Elle n'est jamais stockée ni journalisée : les tests le vérifient.
@@ -334,6 +334,8 @@ DEMO=1 npm start      # http://localhost:8000, mot de passe « demo »
 | 25/11/2026 | V6 : **brique TVS 2026** (calcul CO₂ + polluants, parc, JSON/CSV), validée sur les 8 cas de référence |
 | 26/11/2026 | V7 : **brique Import caisse** (ex-Pennylane DG) intégrée sous `/caisse` : connexion Microsoft, CSRF, journal nominatif ; 100 tests |
 | 08/12/2026 | V8 : **brique Rimport** (reprise d'écritures Ciel / Sage : FEC + export paramétré, multi-journaux, doublons par pièce + date) ; aucun client paramétré pour l'instant ; 112 tests |
+| 21/12/2026 | V9.6 : TVS 2026, **taxe polluants au tarif 2025 du 01/01 au 28/02 et au tarif 2026 du 01/03 au 31/12** (règle unique, option supprimée) ; cas de référence mis à jour ; 174 tests |
+| 21/12/2026 | V9.5 : Import caisse / Rimport, erreur 403 à l'envoi expliquée (clé en lecture seule, permission `ledger_entries:all`), affichée une seule fois ; 173 tests |
 | 21/12/2026 | V9.4 : **accueil par cabinet** : tuile Durand Godeau (toutes les briques) et tuile Agora Experts (aucune brique pour l'instant) ; fil d'Ariane avec le cabinet ; 172 tests |
 | 21/12/2026 | V9.3 : Assistant 471, période par défaut = **premier exercice ouvert après le dernier exercice clôturé** (permission `fiscal_years:readonly` à ajouter au jeton) ; 172 tests |
 | 21/12/2026 | V9.2 : Assistant 471, **paiements fournisseurs sans facture** (401 passés en banque, non lettrés) : tableau par fournisseur sur la page, 3e Excel regroupé par fournisseur joint au mail ; 170 tests |
@@ -372,7 +374,7 @@ Le libellé du pôle sur l'accueil se règle avec la variable `PORTAIL_POLE` (d�
 
 - **Import caisse** : premier envoi réel depuis `/caisse`, puis arrêt de l'ancien service `pennylane-dg` et archivage de son dépôt. Les tâches par société restent celles de `docs/Pennylane_DG_contexte.md` §6 (BDP, COTE PISTE, SOLAU, HHM).
 
-- **TVS 2026** : faire valider les résultats par un collaborateur fiscaliste sur quelques vrais dossiers ; trancher le point ouvert du tarif polluants au 01/03/2026 dès que la doctrine est publiée (choisir le mode par défaut).
+- **TVS 2026** : faire valider les résultats par un collaborateur fiscaliste sur quelques vrais dossiers (tarif polluants tranché le 21/12/2026 : 2025 jusqu'au 28/02, 2026 ensuite).
 - TVS : pistes éventuelles, à savoir l'import d'un parc depuis Excel ou CSV et la gestion des indemnités kilométriques, aujourd'hui hors champ.
 - Harmoniser éventuellement les Excel et le mail client avec la charte verte (ils sont encore en bleu marine).
 

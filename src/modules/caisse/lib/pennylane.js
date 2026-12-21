@@ -43,7 +43,16 @@ function client(cle, { companyId, fetchImpl = fetch } = {}) {
       try { json = texte ? JSON.parse(texte) : null; } catch { /* réponse non JSON */ }
       if (rep.ok) return json;
       if (rep.status === 401) throw new ErreurPennylane(401, 'Clé API refusée par Pennylane');
-      if (rep.status === 403) throw new ErreurPennylane(403, 'Droits insuffisants : la clé doit avoir les scopes journals, ledger_accounts et ledger_entries', json);
+      if (rep.status === 403) {
+        // Lecture acceptée mais création refusée = clé en lecture seule (cas le plus fréquent à l'envoi)
+        const detail = String(json?.message || json?.error || '').slice(0, 200);
+        const texte403 = methode === 'GET'
+          ? 'Droits insuffisants en lecture : la clé API doit avoir les permissions Journaux, Comptes et Écritures comptables (journals, ledger_accounts, ledger_entries)'
+          : chemin === '/ledger_accounts'
+            ? 'Création de compte refusée : la clé API doit avoir la permission Comptes en lecture ET écriture (ledger_accounts:all)'
+            : 'Envoi refusé : la clé API de ce dossier est en lecture seule. Dans Pennylane, donnez-lui la permission Écritures comptables en lecture ET écriture (ledger_entries:all), puis recollez la clé';
+        throw new ErreurPennylane(403, detail ? `${texte403} (réponse Pennylane : ${detail})` : texte403, json);
+      }
       if (rep.status === 429) throw new ErreurPennylane(429, 'Trop de requêtes vers Pennylane, réessayez dans une minute');
       const msg = json?.message || json?.error || (Array.isArray(json?.errors) ? json.errors.join(', ') : '') || texte.slice(0, 300);
       throw new ErreurPennylane(rep.status, `Pennylane ${rep.status} : ${msg}`, json);

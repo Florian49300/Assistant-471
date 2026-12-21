@@ -22,7 +22,8 @@
     PA: [[0, 3, 2000], [4, 6, 3000], [7, 10, 4500], [11, 15, 5250], [16, null, 6500]],
   };
 
-  // §4.3 – tarifs polluants
+  // §4.3 – tarifs polluants : tarif 2025 (« ancien ») du 01/01 au 28/02/2026, tarif 2026 du 01/03 au 31/12/2026
+  // (art. 58 de la loi n° 2026-103 du 19/02/2026, en vigueur au 01/03/2026 ; règle retenue par le cabinet le 21/12/2026)
   var POLLUANTS = {
     E: { ancien: 0, t2026: 0, libelle: 'E – électrique / hydrogène' },
     1: { ancien: 100, t2026: 130, libelle: "1 – allumage commandé Euro 5/6 (Crit'Air 1)" },
@@ -118,11 +119,11 @@
 
   /**
    * §5 – calcul pour un véhicule.
+   * Taxe polluants : tarif 2025 pour les jours affectés du 01/01 au 28/02, tarif 2026 du 01/03 au 31/12
+   * (un seul arrondi sur la somme). L'ancienne option « tarif 2026 sur toute l'année » n'existe plus.
    * @param {object} v  données du véhicule (§2)
-   * @param {string} polMode  'annuel' (défaut) | 'mars'
    */
-  function calculerVehicule(v, polMode) {
-    polMode = polMode === 'mars' ? 'mars' : 'annuel';
+  function calculerVehicule(v) {
     var alertes = [];
     var energie = ENERGIES[v.energie] ? v.energie : null;
     if (!energie) alertes.push("Type d'énergie manquant.");
@@ -166,11 +167,9 @@
 
     // 5. taxe polluants
     var pol = POLLUANTS[categorie];
-    var taxePolluantsAnnuel = arrondi(pol.t2026 * prorata);
     var joursAvantMars = jours.slice(0, IDX_1ER_MARS).filter(Boolean).length;
     var joursDepuisMars = nbJours - joursAvantMars;
-    var taxePolluantsMars = arrondi((pol.ancien * joursAvantMars + pol.t2026 * joursDepuisMars) / NB_JOURS);
-    var taxePolluants = polMode === 'mars' ? taxePolluantsMars : taxePolluantsAnnuel;
+    var taxePolluants = arrondi((pol.ancien * joursAvantMars + pol.t2026 * joursDepuisMars) / NB_JOURS);
 
     // 6. exonérations
     var exos = Object.keys(EXONERATIONS).filter(function (k) { return v[k]; });
@@ -198,10 +197,10 @@
       categoriePolluants: categorie,
       categorieLibelle: pol.libelle,
       tarifPolluants: pol.t2026,
+      tarifPolluants2025: pol.ancien,
       taxePolluants: taxePolluants,
-      // point ouvert §4.3 : différence entre les deux lectures (hors exonération)
-      ecartModeMars: exoneration ? 0 : taxePolluantsMars - taxePolluantsAnnuel,
       joursAvantMars: joursAvantMars,
+      joursDepuisMars: joursDepuisMars,
       exoneration: exoneration,
       total: total,
       declare: declare,
@@ -213,9 +212,8 @@
 
   /** Calcul du parc : résultats par véhicule + totaux (§5, dernier paragraphe). */
   function calculerParc(parc) {
-    var polMode = parc && parc.polMode === 'mars' ? 'mars' : 'annuel';
     var vehicules = (parc && parc.vehicles) || [];
-    var resultats = vehicules.map(function (v) { return calculerVehicule(v, polMode); });
+    var resultats = vehicules.map(function (v) { return calculerVehicule(v); });
     var t = { taxeCO2: 0, taxePolluants: 0, total: 0, declare: 0, totalAvecDeclare: 0, nbDeclares: 0, nbEcarts: 0, nbAlertes: 0 };
     resultats.forEach(function (r) {
       t.taxeCO2 += r.taxeCO2;
@@ -230,7 +228,7 @@
       if (r.alertes.length) t.nbAlertes++;
     });
     t.ecart = t.nbDeclares ? Math.round((t.declare - t.totalAvecDeclare) * 100) / 100 : null;
-    return { polMode: polMode, resultats: resultats, totaux: t };
+    return { resultats: resultats, totaux: t };
   }
 
   /** §8 – export CSV (séparateur ;, UTF-8 avec BOM). */
@@ -255,7 +253,7 @@
     var t = calc.totaux;
     lignes.push(['TOTAL PARC', '', '', '', '', '', '', '', '', t.taxeCO2, '', t.taxePolluants, '', t.total,
       t.nbDeclares ? nb(t.declare) : '', nb(t.ecart), '', '']);
-    lignes.push(['Lecture tarifs polluants', calc.polMode === 'mars' ? 'au prorata 01/01–28/02 ancien tarif, 01/03–31/12 tarif 2026' : 'tarif 2026 sur toute l’année']);
+    lignes.push(['Tarif polluants', 'tarif 2025 du 01/01 au 28/02/2026, tarif 2026 du 01/03 au 31/12/2026']);
     return '﻿' + lignes.map(function (l) { return l.map(cel).join(';'); }).join('\r\n') + '\r\n';
   }
 

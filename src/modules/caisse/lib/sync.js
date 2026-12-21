@@ -153,7 +153,7 @@ async function envoyer(pieces, api) {
   const resultats = [];
   let arret = null;
   for (const p of pieces) {
-    if (arret) { resultats.push({ cle: p.cle, piece: p.piece, ok: false, message: `non envoyée : ${arret}` }); continue; }
+    if (arret) { resultats.push({ cle: p.cle, piece: p.piece, ok: false, message: 'non envoyée (envoi arrêté après le refus de Pennylane ci-dessus)' }); continue; }
     try {
       const r = await api.creerEcriture(corpsEcriture(p));
       resultats.push({ cle: p.cle, piece: p.piece, ok: true, id: r?.id ?? null, message: 'créée' });

@@ -76,7 +76,19 @@ test('envoi : 422 laisse continuer, 401 arrête tout', async () => {
   const r = await envoyer(ps, api);
   assert.deepStrictEqual(r.map(x => x.ok), [true, false, false, false]);
   assert.strictEqual(n, 3);                         // la 4e n'est pas tentée
-  assert.match(r[3].message, /non envoyée : Clé API refusée/);
+  assert.match(r[2].message, /Clé API refusée/);       // la raison est donnée une fois, sur la pièce refusée
+  assert.match(r[3].message, /non envoyée \(envoi arrêté après le refus de Pennylane/);
+});
+
+test('403 à l\'envoi : message « clé en lecture seule » avec la réponse de Pennylane ; 403 en lecture : permissions', async () => {
+  const { client } = require('../lib/pennylane');
+  const rep = (statut, corps) => ({ status: statut, ok: statut < 300, headers: { get: () => null }, text: async () => JSON.stringify(corps) });
+  const api = client('cle-de-test-1234567890', { fetchImpl: async (url, o) => (o.method === 'POST' ? rep(403, { error: 'Missing scope ledger_entries:all' }) : rep(403, {})) });
+  await assert.rejects(api.creerEcriture({}), (e) => e.statut === 403
+    && /Envoi refusé : la clé API de ce dossier est en lecture seule/.test(e.message)
+    && /ledger_entries:all/.test(e.message) && /réponse Pennylane : Missing scope/.test(e.message)
+    && !/cle-de-test/.test(e.message));
+  await assert.rejects(api.journaux(), /Droits insuffisants en lecture/);
 });
 
 test('comptes Pennylane sur 9 chiffres (dossier Jessi\'faim) : 5111 -> 511100000', () => {

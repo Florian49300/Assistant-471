@@ -25,14 +25,14 @@
   }
 
   // ------------------------------------------------------------------ état
-  var parc = { version: 1, annee: 2026, client: '', polMode: 'annuel', vehicles: [vehiculeVide()] };
+  var parc = { version: 2, annee: 2026, client: '', vehicles: [vehiculeVide()] };
   try {
     var b = JSON.parse(localStorage.getItem(CLE) || 'null');
     if (b && Array.isArray(b.vehicles)) parc = normaliser(b);
   } catch (e) { /* stockage indisponible : on part d'un parc vide */ }
 
   function normaliser(p) {
-    var out = { version: 1, annee: 2026, client: String(p.client || ''), polMode: p.polMode === 'mars' ? 'mars' : 'annuel', vehicles: [] };
+    var out = { version: 2, annee: 2026, client: String(p.client || ''), vehicles: [] }; // l'option tarif polluants des anciens fichiers est ignorée
     (p.vehicles || []).forEach(function (v) {
       var n = vehiculeVide();
       Object.keys(n).forEach(function (k) { if (v[k] !== undefined && v[k] !== null) n[k] = v[k]; });
@@ -104,7 +104,6 @@
 
   function dessinerTout() {
     $('#client').value = parc.client;
-    $('#polMode').value = parc.polMode;
     var zone = $('#vehicules');
     zone.innerHTML = parc.vehicles.map(carteVehicule).join('');
     parc.vehicles.forEach(function (v, i) {
@@ -121,13 +120,13 @@
     var calc = TVS.calculerParc(parc);
     parc.vehicles.forEach(function (v, i) {
       var c = document.querySelector('#vehicules [data-i="' + i + '"]');
-      if (c) majCarte(c, v, calc.resultats[i], calc.polMode);
+      if (c) majCarte(c, v, calc.resultats[i]);
     });
     majRecap(calc);
     sauver();
   }
 
-  function majCarte(c, v, r, polMode) {
+  function majCarte(c, v, r) {
     c.querySelector('.titre-veh').textContent = v.plaque || 'Véhicule ' + (Number(c.dataset.i) + 1);
     var methode = v.methode !== 'auto' ? v.methode : TVS.methodeAuto(v.dateImmat);
     var elec = TVS.ENERGIES[v.energie] && TVS.ENERGIES[v.energie].exonere;
@@ -150,15 +149,11 @@
     else h += '<span class="statut na">Pas de montant déclaré</span>';
     r.alertes.forEach(function (a) { h += '<div class="alerte">' + esc(a) + '</div>'; });
     if (r.exoneration) h += '<div class="info">Exonération : ' + esc(r.exoneration) + ' → 0 €.</div>';
-    if (r.ecartModeMars && polMode === 'annuel') {
-      h += '<div class="info">Point ouvert (tarif polluants au 01/03/2026) : avec l\'ancien tarif jusqu\'au 28/02, la taxe polluants serait de '
-        + eur(r.taxePolluants + r.ecartModeMars) + ' (' + eur(r.ecartModeMars) + ').</div>';
-    }
-    h += detailCalcul(r, polMode) + '';
+    h += detailCalcul(r);
     c.querySelector('.res').innerHTML = h;
   }
 
-  function detailCalcul(r, polMode) {
+  function detailCalcul(r) {
     var lignes = [];
     var pr = r.prorata.toLocaleString('fr-FR', { maximumFractionDigits: 4 });
     if (r.methode && r.valeurRetenue !== null) {
@@ -177,12 +172,8 @@
     }
     var cat = 'Catégorie polluants <b>' + esc(r.categorieLibelle) + '</b> · norme ' + (r.euro === '1' ? 'Euro 5/6' : 'antérieure à Euro 5');
     lignes.push(cat);
-    if (polMode === 'mars') {
-      var anc = TVS.POLLUANTS[r.categoriePolluants].ancien;
-      lignes.push('Taxe polluants = (' + anc + ' € × ' + r.joursAvantMars + ' j + ' + r.tarifPolluants + ' € × ' + (r.nbJours - r.joursAvantMars) + ' j) / 365 → <b>' + eur(r.taxePolluants) + '</b>');
-    } else {
-      lignes.push('Taxe polluants = ' + eur(r.tarifPolluants) + ' × ' + r.nbJours + '/365 → <b>' + eur(r.taxePolluants) + '</b>');
-    }
+    lignes.push('Taxe polluants = (' + eur(r.tarifPolluants2025) + ' × ' + r.joursAvantMars + ' j du 01/01 au 28/02, tarif 2025 + '
+      + eur(r.tarifPolluants) + ' × ' + r.joursDepuisMars + ' j du 01/03 au 31/12, tarif 2026) / 365 → <b>' + eur(r.exoneration ? 0 : r.taxePolluants) + '</b>');
     lignes.push('<span class="muted">Arrondi à l\'euro le plus proche, chaque taxe séparément (0,5 compte pour 1).</span>');
     return '<details><summary>Détail du calcul</summary>' + lignes.map(function (l) { return '<div style="margin-top:6px">' + l + '</div>'; }).join('') + '</details>';
   }
@@ -250,7 +241,6 @@
   function confirmer(msg) { try { return window.confirm(msg); } catch (e) { return true; } }
 
   $('#client').addEventListener('input', function (e) { parc.client = e.target.value; sauver(); });
-  $('#polMode').addEventListener('change', function (e) { parc.polMode = e.target.value; recalculer(); });
   $('#ajouter').addEventListener('click', function () {
     parc.vehicles.push(vehiculeVide());
     dessinerTout();
@@ -259,7 +249,7 @@
   });
   $('#vider').addEventListener('click', function () {
     if (!confirmer('Commencer un nouveau parc ? Le parc actuel sera effacé de ce poste (pensez à l\'enregistrer en .json).')) return;
-    parc = { version: 1, annee: 2026, client: '', polMode: 'annuel', vehicles: [vehiculeVide()] };
+    parc = { version: 2, annee: 2026, client: '', vehicles: [vehiculeVide()] };
     dessinerTout();
   });
 

@@ -5,11 +5,8 @@
 <div class="carte">
   <div class="grille barre">
     <div><label for="client">Client / dossier</label><input id="client" type="text" placeholder="Nom du client (pour les fichiers)" autocomplete="off"></div>
-    <div><label for="polMode">Tarif polluants 2026</label>
-      <select id="polMode">
-        <option value="annuel">Tarif 2026 sur toute l'année (lecture usuelle)</option>
-        <option value="mars">Ancien tarif jusqu'au 28/02, tarif 2026 dès le 01/03</option>
-      </select></div>
+    <div><label>Tarif polluants</label>
+      <p class="muted" style="margin:8px 0 0">Tarif <b>2025</b> du 01/01 au 28/02 (100 € / 500 €), tarif <b>2026</b> du 01/03 au 31/12 (130 € / 650 €), au prorata des jours d'affectation. La taxe CO₂ suit le barème 2026 toute l'année.</p></div>
   </div>
   <div class="actions">
     <button class="btn" type="button" id="ajouter">+ Ajouter un véhicule</button>

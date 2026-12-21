@@ -265,6 +265,8 @@ Dernière mise à jour : 26/11/2026 · Florian, service informatique (informatiq
 
 ## 6. À faire
 
+- [ ] **SOLAU** (21/12/2026) : envoi de novembre refusé (« Droits insuffisants », 30 journées) alors que l'analyse passait : la clé API du dossier est en **lecture seule**. La régénérer dans Pennylane avec **Écritures comptables en lecture et écriture** (`ledger_entries:all`), plus Journaux et Comptes en lecture, puis relancer l'envoi (aucune écriture n'a été créée).
+
 - [ ] **BDP** : redéployer `lib/sync.js` (correctif des doublons du 20/11), relancer l'analyse d'octobre avec la clé, envoyer une journée et la vérifier dans le journal CA.
 - [ ] **BDP** : confirmer le compte des pourboires (467 ?) et vérifier que 658, 758 et 471000000 existent dans le dossier.
 - [ ] **COTE PISTE** : premier envoi d'une journée (journal C1). Vérifier 658, 758 et 471000000 dans le dossier.
@@ -285,5 +287,6 @@ Dernière mise à jour : 26/11/2026 · Florian, service informatique (informatiq
 | 20/11/2026 | BDP : ventes en 706110000 / 706120000 / 706130000. Choix automatique entre exemplaires identiques d'un compte Pennylane |
 | 26/11/2026 | Fichier de contexte refondu |
 | 11/12/2026 | Rimport : comptes finissant par 0 créés sans les zéros de fin ; BENEDICTE ARNAUD, table de correspondance pour 12 comptes 41106xx réservés par Pennylane (à renseigner) |
+| 21/12/2026 | Message d'erreur 403 précisé : « clé en lecture seule » à l'envoi (avec la réponse de Pennylane), permissions manquantes en lecture ; affiché une seule fois au lieu de sur chaque journée |
 | 11/12/2026 | JESSI'FAIM : compte 6580000 (journal CA) → 471000000, journaux VE et CA acceptés |
 | 09/12/2026 | ROY FABRICE (rapport Z 4Cloudoffice .xls) et LE GUIZ' BAR (export EXPP, comptes complétés à 9 caractères) |
