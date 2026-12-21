@@ -1,4 +1,4 @@
-<%- include('partials/haut', { titre: 'Mes outils', sansEntete: true }) %>
+<%- include('partials/haut', { titre: vue === 'espace' ? espace.court : 'Mes outils', sansEntete: true }) %>
 <%
   const prenom = utilisateur && utilisateur.email ? String(utilisateur.nom || '').split(' ')[0] : '';
   const fleche = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h10M9 4l4 4-4 4"/></svg>';
@@ -6,13 +6,36 @@
 <div class="shell">
 <div class="book">
   <%- include('partials/couverture', {
-    tag: 'Espace de travail — ' + POLE,
+    tag: vue === 'espace' ? 'Espace ' + espace.titre : 'Espace de travail — ' + POLE,
     titre: '<span class="g">Mes outils</span> de gestion',
-    contenu: '<p class="hello"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 21V8l6-4 6 4v13" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M14 21V11l6-3v13" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg><span id="hello" data-prenom="' + (prenom.replace(/[&<>"']/g, '')) + '">Bonjour</span></p>'
+    contenu: '<p class="hello"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 21V8l6-4 6 4v13" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M14 21V11l6-3v13" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg><span id="hello" data-vue="' + vue + '" data-prenom="' + (prenom.replace(/[&<>"']/g, '')) + '">Bonjour</span></p>'
   }) %>
 
   <section class="content">
-    <div class="sh"><span class="num">01</span><h2>Accès <span>rapide</span></h2></div>
+  <% if (vue === 'accueil') { %>
+    <div class="sh"><span class="num">01</span><h2>Choisir un <span>cabinet</span></h2></div>
+    <div class="tiles cabinets">
+    <% for (const e of espaces) { %>
+      <a class="tile cabinet cab-<%= e.id %>" href="<%= e.chemin %>">
+        <div class="logo-cab"><img src="<%= e.logo %>" alt="<%= e.titre %>"></div>
+        <h3><%= e.titre %></h3>
+        <p><%= e.description %></p>
+        <div class="tags"><span><%= e.nbOutils ? e.nbOutils + ' outil' + (e.nbOutils > 1 ? 's' : '') + ' disponible' + (e.nbOutils > 1 ? 's' : '') : 'Outils en préparation' %></span></div>
+        <span class="go">Entrer <b><%- fleche %></b></span>
+      </a>
+    <% } %>
+    </div>
+    <div class="note" style="margin-top:26px">Une seule plateforme et une seule connexion pour les outils des deux cabinets. Chaque action est tracée à votre nom.</div>
+  <% } else { %>
+    <p class="retour"><a href="/">← Tous les cabinets</a></p>
+    <div class="sh"><span class="num">01</span><h2>Outils <span><%= espace.court %></span></h2></div>
+    <% if (!modules.length) { %>
+    <div class="vide">
+      <img src="<%= espace.logo %>" alt="<%= espace.titre %>">
+      <h3>Aucun outil disponible pour l'instant</h3>
+      <p>Les outils du cabinet <%= espace.titre %> apparaîtront ici au fur et à mesure de leur mise en service.</p>
+    </div>
+    <% } else { %>
     <div class="tiles">
     <% for (const m of modules) { const actif = Boolean(m.routeur); %>
       <<%= actif ? 'a' : 'div' %> class="tile<%= actif ? '' : ' bientot' %>"<% if (actif) { %> href="<%= m.chemin %>"<% } else { %> aria-disabled="true"<% } %>>
@@ -28,7 +51,9 @@
       </<%= actif ? 'a' : 'div' %>>
     <% } %>
     </div>
+    <% } %>
     <div class="note" style="margin-top:26px">Une seule connexion pour tous les outils. Chaque action est tracée à votre nom.</div>
+  <% } %>
   </section>
 </div>
 <footer class="pied">Cabinet Durand Godeau &amp; Associés · Agora Experts · Cohortis Alliance — <%= POLE %></footer>
@@ -55,12 +80,25 @@
   .tile.bientot .ic{background:#585b62;color:#d8e8d2}
   .tile.bientot h3{color:var(--gr)}
   .go.soon{font-size:12px;font-family:var(--f-title);letter-spacing:.12em;text-transform:uppercase;color:var(--tm)}
+  .tiles.cabinets{grid-template-columns:repeat(auto-fill,minmax(340px,1fr))}
+  .logo-cab{height:64px;display:flex;align-items:center;padding:10px 16px;background:#fff;border:1px solid var(--bd);border-radius:14px}
+  .logo-cab img{max-height:34px;max-width:100%;width:auto}
+  .tile.cab-agora::before{background:#4E70B2}
+  .tile.cab-agora .go b{background:#4E70B2}
+  a.tile.cab-agora:hover{border-color:#4E70B2}
+  .retour{margin:22px 0 -14px}
+  .retour a{color:var(--g2);font-weight:600;text-decoration:none}
+  .retour a:hover{text-decoration:underline}
+  .vide{text-align:center;padding:40px 24px;border:1px dashed var(--bd);border-radius:18px;background:#f6f7f4}
+  .vide img{max-height:40px;max-width:80%;margin-bottom:16px}
+  .vide h3{margin:0 0 8px;color:var(--gd);font-size:18px}
+  .vide p{margin:0;color:var(--tm)}
   @media (prefers-reduced-motion:reduce){.tile,.tile::before,.go b{transition:none}a.tile:hover{transform:none}}
 </style>
 <script>
   (function () {
     var e = document.getElementById('hello'), p = e.dataset.prenom, h = new Date().getHours();
-    e.textContent = (h < 18 ? 'Bonjour' : 'Bonsoir') + (p ? ' ' + p : '') + ', quel outil ouvrez-vous aujourd’hui ?';
+    e.textContent = (h < 18 ? 'Bonjour' : 'Bonsoir') + (p ? ' ' + p : '') + (e.dataset.vue === 'accueil' ? ', dans quel cabinet travaillez-vous aujourd’hui ?' : ', quel outil ouvrez-vous aujourd’hui ?');
   })();
 </script>
 <%- include('partials/bas', { sansEntete: true }) %>

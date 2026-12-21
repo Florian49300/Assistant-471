@@ -26,6 +26,7 @@ const { PennylaneError } = require('./pennylane');
 const auth = require('./auth');
 const { euros, dateFr } = require('./retraitement');
 const MODULES = require('./modules');
+const ESPACES = require('./espaces');
 
 const DEMO = process.env.DEMO === '1';
 const SECRET = process.env.SECRET_KEY || crypto.randomBytes(32).toString('hex');
@@ -81,7 +82,7 @@ app.use((req, res, next) => {
   Object.assign(res.locals, {
     DEMO, MICROSOFT, POLE, motDePasse: Boolean(PASSWORD), utilisateur: req.session.user || null,
     connecte: Boolean(req.session.user), csrf: req.session.csrf || '', euros, dateFr, flash: null,
-    module: null, base: '', v: VERSION_STATIQUES,
+    module: null, espace: null, base: '', v: VERSION_STATIQUES,
   });
   next();
 });
@@ -165,18 +166,29 @@ app.get('/logout', (req, res) => {
 // --------------------------------------------------------------------------
 // Accueil du portail + briques
 // --------------------------------------------------------------------------
-app.get('/', connexionRequise, (req, res) => res.render('portail', { modules: MODULES }));
+// Accueil : une tuile par cabinet (Durand Godeau, Agora Experts) ; page du cabinet : ses outils
+const outilsDe = (e) => MODULES.filter((m) => (m.cabinet || 'dg') === e.id);
+app.get('/', connexionRequise, (req, res) =>
+  res.render('portail', { vue: 'accueil', espaces: ESPACES.map((e) => ({ ...e, nbOutils: outilsDe(e).filter((m) => m.routeur).length })) }));
+for (const e of ESPACES) {
+  app.get(e.chemin, connexionRequise, (req, res) => {
+    res.locals.espace = e;
+    res.render('portail', { vue: 'espace', espace: e, modules: outilsDe(e) });
+  });
+}
 
 for (const m of MODULES) {
+  const espace = ESPACES.find((e) => e.id === (m.cabinet || 'dg')) || null;
   if (m.routeur) {
     app.use(
       m.chemin,
-      (req, res, next) => { res.locals.module = m; res.locals.base = req.baseUrl; next(); },
+      (req, res, next) => { res.locals.module = m; res.locals.espace = espace; res.locals.base = req.baseUrl; next(); },
       m.routeur(ctx),
     );
   } else {
     app.get(m.chemin, connexionRequise, (req, res) => {
       res.locals.module = m;
+      res.locals.espace = espace;
       res.render('bientot', { m });
     });
   }

@@ -10,6 +10,8 @@
  * La tuile apparaît alors sur la page d'accueil et l'outil est servi sous `chemin`.
  *
  * Une entrée sans `routeur` s'affiche comme une tuile « Bientôt disponible ».
+ *
+ * `cabinet` : espace où la tuile apparaît (voir src/espaces.js) : 'dg' (Durand Godeau) ou 'agora' (Agora Experts).
  */
 
 // Icônes au trait (24×24), dans le style des tuiles du cabinet
@@ -34,6 +36,7 @@ module.exports = [
       "Comptes d'attente 4716 / 4717 : opérations à justifier par dossier, tableaux Dépenses / Recettes et mail client prêt à envoyer.",
     tags: ['Pennylane', 'Dépenses / Recettes', 'Mail Outlook'],
     icone: ICONES.balance,
+    cabinet: 'dg',
     chemin: '/471',
     routeur: require('./assistant471'),
   },
@@ -44,6 +47,7 @@ module.exports = [
       'Vérification des taxes sur les véhicules de tourisme 2026 (CO₂ + polluants) : parc, prorata, exonérations et écart avec le déclaré.',
     tags: ['CO₂ + polluants', 'Contrôle 3310-A / 3517', 'Export CSV'],
     icone: ICONES.voiture,
+    cabinet: 'dg',
     chemin: '/tvs',
     routeur: require('./tvs'),
   },
@@ -54,6 +58,7 @@ module.exports = [
       'Fichiers de ventes des clients (caisses, factures) transformés en écritures et créés dans leur dossier Pennylane, après contrôle et confirmation.',
     tags: ['Pennylane', 'Caisses / Z', 'Envoi contrôlé'],
     icone: ICONES.caisse,
+    cabinet: 'dg',
     chemin: '/caisse',
     routeur: require('./caisse/routeur'),
   },
@@ -64,6 +69,7 @@ module.exports = [
       "Reprise des écritures exportées de Ciel ou Sage (FEC ou export paramétré par client) dans le dossier Pennylane, journal par journal, après contrôle et confirmation.",
     tags: ['Ciel / Sage', 'FEC', 'Pennylane'],
     icone: ICONES.reprise,
+    cabinet: 'dg',
     chemin: '/rimport',
     routeur: require('./rimport/routeur'),
   },
@@ -74,6 +80,7 @@ module.exports = [
       "Contrôle d'un FEC déposé : comptes mal classés et soldes anormaux, immobilisations passées en charges, TVA et tiers (lettrage, doublons, comptes d'attente).",
     tags: ['FEC', 'Révision', 'Export Excel'],
     icone: ICONES.loupe,
+    cabinet: 'dg',
     chemin: '/fec',
     routeur: require('./fec/routeur'),
   },

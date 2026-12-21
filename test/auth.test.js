@@ -109,9 +109,19 @@ test('connexion réussie : nom affiché, accès aux dossiers, retour à la page 
   const html = await page.text();
   assert.match(html, /Florian Test/);
   assert.match(html, /data-prenom="Florian"/);
-  assert.match(html, /href="\/471"/); // tuile Assistant 471
+  // Accueil : une tuile par cabinet ; les outils sont dans l'espace Durand Godeau
+  assert.match(html, /href="\/durand-godeau"/);
+  assert.match(html, /href="\/agora-experts"/);
+  assert.doesNotMatch(html, /href="\/471"/);
+  assert.match(html, /5 outils disponibles/);
+  const dg = await (await nav('/durand-godeau')).text();
+  for (const chemin of ['/471', '/tvs', '/caisse', '/rimport', '/fec']) assert.match(dg, new RegExp(`href="${chemin}"`));
+  const agora = await (await nav('/agora-experts')).text();
+  assert.match(agora, /Aucun outil disponible pour l(&#39;|')instant/);
+  assert.doesNotMatch(agora, /href="\/471"/);
   const p471 = await (await nav('/471')).text();
   assert.match(p471, /SARL Exemple Boulangerie/);
+  assert.match(p471, /href="\/durand-godeau">Durand Godeau<\/a>/); // fil d'Ariane : Mes outils › Durand Godeau › Assistant 471
   assert.match(p471, /href="\/471\/dossier\/12345"/);
   // Période par défaut : premier exercice ouvert après la dernière clôture (démo : 2026) ; dates vides = toutes les opérations
   const dossier = await (await nav('/471/dossier/12345')).text();
@@ -173,7 +183,7 @@ test('portail : outil TVS, journal, ancienne adresse redirigée, logos servis', 
   assert.equal(tvs.status, 200);
   assert.match(await tvs.text(), /TVS 2026 · Vérification du calcul/);
   assert.equal((await nav('/static/tvs/calcul.js')).status, 200);
-  const page = await (await nav('/')).text();
+  const page = await (await nav('/durand-godeau')).text();
   const csrf = (await (await nav('/tvs')).text()).match(/TVS_CSRF = "([^"]+)"/)[1];
   const j = await nav('/tvs/journal', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams({ csrf, action: 'export_csv', client: 'Test', vehicules: '2' }).toString() });

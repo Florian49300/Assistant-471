@@ -129,9 +129,9 @@
   <a class="logo" href="/" title="Mes outils"><img src="/static/img/logo-dg.jpg" alt="Durand Godeau &amp; Associés"></a>
   <nav class="ariane" aria-label="Fil d'Ariane">
     <span class="sep"></span>
-    <% if (module) { %>
-      <a href="/">Mes outils</a><span class="sep"></span><a class="ici" href="<%= module.chemin %>"><%= module.titre %></a>
-    <% } else { %><a class="ici" href="/">Mes outils</a><% } %>
+    <a <%- module || espace ? '' : 'class="ici" ' %>href="/">Mes outils</a>
+    <% if (espace) { %><span class="sep"></span><a <%- module ? '' : 'class="ici" ' %>href="<%= espace.chemin %>"><%= espace.court %></a><% } %>
+    <% if (module) { %><span class="sep"></span><a class="ici" href="<%= module.chemin %>"><%= module.titre %></a><% } %>
   </nav>
   <div class="sp"></div>
   <% if (connecte) { %>

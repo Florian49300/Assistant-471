@@ -4,7 +4,8 @@ Portail interne aux couleurs du cabinet, avec une connexion Microsoft 365 unique
 
 | Adresse | Outil |
 |---|---|
-| `/` | Accueil : tuiles des outils |
+| `/` | Accueil : une tuile par cabinet (Durand Godeau, Agora Experts) |
+| `/durand-godeau`, `/agora-experts` | Outils de chaque cabinet (Agora Experts : aucun pour l'instant) |
 | `/471` | **Assistant 471** : comptes d'attente Pennylane |
 | `/tvs` | **TVS 2026** : vérification des taxes sur les véhicules de tourisme (CO₂ + polluants) |
 | `/caisse` | **Import caisse** : écritures de ventes (caisses, factures) créées dans Pennylane (ex-site Pennylane DG) |
@@ -110,7 +111,7 @@ DEMO=1 npm start                             # http://localhost:8000, mot de pas
    `ctx` fournit les outils communs : `connexionRequise`, `verifierCsrf`, `journal`, `HttpError`, `telechargement` et `DEMO`.
 2. **Pages** : créez le dossier `views/mon-outil/`. Chaque page commence par `<%- include('../partials/haut', { titre: '…' }) %>` et se termine par `<%- include('../partials/bas') %>`.
    Elle reçoit ainsi l'en-tête, le fil d'Ariane, la connexion et les styles du cabinet. Dans la page, `base` vaut l'adresse de l'outil (ex. `/mon-outil`).
-3. **Tuile** : ajoutez une entrée dans `src/modules/index.js` avec : `id`, `titre`, `description`, `tags`, `icone`, `chemin` et `routeur`.
+3. **Tuile** : ajoutez une entrée dans `src/modules/index.js` avec : `id`, `titre`, `description`, `tags`, `icone`, `cabinet` (`'dg'` ou `'agora'`), `chemin` et `routeur`.
    Avec `routeur: null`, la tuile s'affiche en « Bientôt disponible ».
 
 La connexion Microsoft, le journal d'activité et la sécurité s'appliquent automatiquement au nouvel outil.

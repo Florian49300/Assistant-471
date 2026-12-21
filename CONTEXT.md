@@ -20,6 +20,7 @@ Depuis la V5, le site est un **portail multi-outils**, « Mes outils de gestion 
 - Il reprend la charte de l'espace « Pôle social » réalisé par une collaboratrice : logos Durand Godeau / Agora Experts / Cohortis Alliance, vert `#6ebc5a` / `#345829`, polices Sora et DM Sans, accueil en « livret » avec tuiles.
 - Briques en service : **Assistant 471** (`/471`), **TVS 2026** (`/tvs`), **Import caisse** (`/caisse`, ex-Pennylane DG) et **Rimport** (`/rimport`, reprise d'écritures Ciel / Sage) et **Analyse du FEC** (`/fec`). D'autres suivront.
 - Toutes les briques partagent la connexion Microsoft 365, le journal d'activité et l'habillage.
+- **Depuis le 21/12/2026 (V9.4), l'accueil présente une tuile par cabinet** (`src/espaces.js`) : **Durand Godeau & Associés** (`/durand-godeau`, toutes les briques actuelles) et **Agora Experts** (`/agora-experts`, aucune brique pour l'instant : page « Aucun outil disponible pour l'instant »). Chaque brique porte `cabinet: 'dg'` ou `'agora'` dans `src/modules/index.js`. Les adresses des briques ne changent pas (`/471`, `/tvs`…) ; le fil d'Ariane devient « Mes outils › Durand Godeau › Assistant 471 ».
 
 ## 2. Règles métier (Assistant 471)
 
@@ -229,7 +230,8 @@ render.yaml          configuration Render (Blueprint)
 |---|---|
 | `GET /login`, `POST /login`, `GET /logout` | connexion et déconnexion |
 | `GET /auth/microsoft`, `GET /auth/callback` | connexion Microsoft 365 |
-| `GET /` | accueil du portail (tuiles) |
+| `GET /` | accueil du portail : une tuile par cabinet |
+| `GET /durand-godeau`, `GET /agora-experts` | espace d'un cabinet : ses outils (Agora Experts : aucun pour l'instant) |
 | `GET /471` | Assistant 471 : liste et recherche des dossiers (`?rafraichir=1` vide le cache) |
 | `GET /471/dossier/:id?depuis=&jusqu=` | aperçu du dossier |
 | `POST /471/dossier/:id/eml` | brouillon .eml (champs : destinataire, avant, apres, csrf) |
@@ -332,6 +334,7 @@ DEMO=1 npm start      # http://localhost:8000, mot de passe « demo »
 | 25/11/2026 | V6 : **brique TVS 2026** (calcul CO₂ + polluants, parc, JSON/CSV), validée sur les 8 cas de référence |
 | 26/11/2026 | V7 : **brique Import caisse** (ex-Pennylane DG) intégrée sous `/caisse` : connexion Microsoft, CSRF, journal nominatif ; 100 tests |
 | 08/12/2026 | V8 : **brique Rimport** (reprise d'écritures Ciel / Sage : FEC + export paramétré, multi-journaux, doublons par pièce + date) ; aucun client paramétré pour l'instant ; 112 tests |
+| 21/12/2026 | V9.4 : **accueil par cabinet** : tuile Durand Godeau (toutes les briques) et tuile Agora Experts (aucune brique pour l'instant) ; fil d'Ariane avec le cabinet ; 172 tests |
 | 21/12/2026 | V9.3 : Assistant 471, période par défaut = **premier exercice ouvert après le dernier exercice clôturé** (permission `fiscal_years:readonly` à ajouter au jeton) ; 172 tests |
 | 21/12/2026 | V9.2 : Assistant 471, **paiements fournisseurs sans facture** (401 passés en banque, non lettrés) : tableau par fournisseur sur la page, 3e Excel regroupé par fournisseur joint au mail ; 170 tests |
 | 11/12/2026 | V9.1 : Analyse du FEC, **rapport PDF par cycle comptable** avec balances âgées et délais de paiement clients / fournisseurs ; dépendances pdfkit, @fontsource/open-sans, @fontsource/montserrat ; 166 tests |
@@ -354,7 +357,7 @@ DEMO=1 npm start      # http://localhost:8000, mot de passe « demo »
    `ctx` fournit les outils communs : `connexionRequise`, `verifierCsrf`, `journal`, `HttpError`, `telechargement` et `DEMO`.
 2. **Pages** : créez le dossier `views/mon-outil/`. Chaque page commence par `<%- include('../partials/haut', { titre: '…' }) %>` et se termine par `<%- include('../partials/bas') %>`.
    Elle reçoit ainsi l'en-tête, le fil d'Ariane, la connexion et les styles du cabinet. Dans la page, `base` vaut l'adresse de l'outil (ex. `/mon-outil`).
-3. **Tuile** : ajoutez une entrée dans `src/modules/index.js` avec : `id`, `titre`, `description`, `tags`, `icone`, `chemin` et `routeur`.
+3. **Tuile** : ajoutez une entrée dans `src/modules/index.js` avec : `id`, `titre`, `description`, `tags`, `icone`, **`cabinet`** (`'dg'` ou `'agora'` : espace où la tuile apparaît), `chemin` et `routeur`. Un nouveau cabinet s'ajoute dans `src/espaces.js` (id, titre, chemin, logo).
    Avec `routeur: null`, la tuile s'affiche en « Bientôt disponible ».
 
 La connexion Microsoft, le journal d'activité et la sécurité s'appliquent automatiquement au nouvel outil.

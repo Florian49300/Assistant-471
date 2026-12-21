@@ -43,7 +43,7 @@ test('accès réservé, tuile sur l\'accueil, page', async () => {
     method: 'POST', redirect: 'manual', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'password=mdp-test',
   });
   garderCookie(l);
-  const accueil = await (await fetch(base + '/', { headers: { Cookie: cookie } })).text();
+  const accueil = await (await fetch(base + '/durand-godeau', { headers: { Cookie: cookie } })).text();
   assert.match(accueil, /href="\/fec"/);
   assert.match(accueil, /Analyse du FEC/);
   const page = await fetch(base + '/fec', { headers: { Cookie: cookie } });

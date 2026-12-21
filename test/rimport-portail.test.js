@@ -113,7 +113,7 @@ test('accès réservé, tuile sur l\'accueil, liste des clients', async () => {
     method: 'POST', redirect: 'manual', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'password=mdp-test',
   });
   garderCookie(l);
-  const accueil = await (await fetch(base + '/', { headers: { Cookie: cookie } })).text();
+  const accueil = await (await fetch(base + '/durand-godeau', { headers: { Cookie: cookie } })).text();
   assert.match(accueil, /href="\/rimport"/);
   const page = await fetch(base + '/rimport', { headers: { Cookie: cookie } });
   garderCookie(page);
