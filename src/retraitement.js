@@ -40,6 +40,45 @@ function retraiter(lignes, comptes = {}, seuilEuros = 0) {
   return ops.sort((a, b) => a.date.localeCompare(b.date) || a.libelle.localeCompare(b.libelle));
 }
 
+/**
+ * Paiements fournisseurs non lettrés :
+ * lignes des comptes 401* passées depuis la banque (l'écriture a une ligne 51*) et non lettrées,
+ * c'est-à-dire des règlements sans facture d'achat rapprochée. Débit du 401 = paiement (montant positif),
+ * crédit = remboursement reçu du fournisseur (montant négatif). Regroupées par fournisseur.
+ */
+function retraiterFournisseurs(lignes, comptes = {}, seuilEuros = 0) {
+  const seuil = Math.round(Number(seuilEuros || 0) * 100);
+  const parCompte = new Map();
+  for (const l of lignes) {
+    if (estLettree(l)) continue;
+    const montant = enCentimes(l.debit) - enCentimes(l.credit);
+    if (montant === 0 || Math.abs(montant) < seuil) continue;
+    const acc = l.ledger_account || {};
+    const info = comptes[acc.id] || {};
+    const numero = acc.number || info.number || '';
+    const cle = String(acc.id || numero);
+    if (!parCompte.has(cle)) {
+      parCompte.set(cle, { compte: numero, nom: String(info.label || acc.label || numero || 'Fournisseur').trim(), operations: [] });
+    }
+    parCompte.get(cle).operations.push({
+      id: l.id,
+      date: String(l.date).slice(0, 10),
+      libelle: String(l.label || '').replace(/\s+/g, ' ').trim(),
+      montant, // centimes : > 0 paiement, < 0 remboursement
+    });
+  }
+  return [...parCompte.values()]
+    .map((f) => ({
+      ...f,
+      operations: f.operations.sort((a, b) => a.date.localeCompare(b.date) || a.libelle.localeCompare(b.libelle)),
+      total: f.operations.reduce((t, o) => t + o.montant, 0),
+    }))
+    .sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
+}
+
+/** Nombre total de paiements fournisseurs non lettrés. */
+const nbFournisseurs = (d) => (d.fournisseurs || []).reduce((t, f) => t + f.operations.length, 0);
+
 const totaux = (ops) => ({
   depenses: ops.reduce((s, o) => s + o.depense, 0),
   recettes: ops.reduce((s, o) => s + o.recette, 0),
@@ -59,4 +98,4 @@ const dateFr = (iso) => iso.slice(0, 10).split('-').reverse().join('/');
 const nomFichier = (txt) =>
   String(txt).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\w-]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 60) || 'dossier';
 
-module.exports = { enCentimes, estLettree, retraiter, totaux, euros, dateFr, nomFichier };
+module.exports = { enCentimes, estLettree, retraiter, retraiterFournisseurs, nbFournisseurs, totaux, euros, dateFr, nomFichier };

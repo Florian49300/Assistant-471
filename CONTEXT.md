@@ -33,6 +33,8 @@ Depuis la V5, le site est un **portail multi-outils**, « Mes outils de gestion 
 | Seuil | variable `SEUIL` en euros : les montants inférieurs sont ignorés (0 par défaut) |
 | Période | facultative, avec les champs Du / Au sur la page du dossier |
 | Montants | traités en **centimes entiers** pour éviter les erreurs d'arrondi |
+| Paiements fournisseurs sans facture (V9.2) | lignes des comptes **401*** non lettrées dont l'écriture mouvemente un compte de **banque 51*** (règlement sans facture d'achat rapprochée). Débit = paiement, crédit = remboursement reçu (montant négatif). Regroupées **par fournisseur** (libellé du compte 401). Lecture : comptes 401 et 51 (`ledger_accounts`), lignes 401 de la période, puis lignes des écritures concernées (filtre `ledger_entry_id`, repli écriture par écriture si refusé). Aucune permission supplémentaire sur le jeton. Le seuil `SEUIL` s'applique aussi |
+| 3e Excel | « Paiements fournisseurs sans facture » : **un seul fichier**, une partie par fournisseur (en-tête, paiements, sous-total), total général, onglet Récapitulatif (fournisseur, compte, nombre, montant) et onglet Comment remplir ; colonnes jaunes Nature de l'achat / Facture jointe ? / Commentaire. Joint au .eml, avec un 3e tableau dans le mail et une phrase dédiée dans les textes avant / après |
 
 ## 2 bis. Brique TVS 2026 (`/tvs`)
 
@@ -231,7 +233,7 @@ render.yaml          configuration Render (Blueprint)
 | `GET /471` | Assistant 471 : liste et recherche des dossiers (`?rafraichir=1` vide le cache) |
 | `GET /471/dossier/:id?depuis=&jusqu=` | aperçu du dossier |
 | `POST /471/dossier/:id/eml` | brouillon .eml (champs : destinataire, avant, apres, csrf) |
-| `POST /471/dossier/:id/excel/depenses` et `/recettes` | Excel seul |
+| `POST /471/dossier/:id/excel/depenses`, `/recettes` et `/fournisseurs` | Excel seul |
 | `GET /tvs` | TVS 2026 : saisie et vérification du parc |
 | `POST /tvs/journal` | trace d'un export / enregistrement TVS (action, client, nb véhicules ; CSRF) |
 | `GET /static/tvs/calcul.js`, `app.js` | moteur de calcul et interface TVS |
@@ -329,6 +331,7 @@ DEMO=1 npm start      # http://localhost:8000, mot de passe « demo »
 | 25/11/2026 | V6 : **brique TVS 2026** (calcul CO₂ + polluants, parc, JSON/CSV), validée sur les 8 cas de référence |
 | 26/11/2026 | V7 : **brique Import caisse** (ex-Pennylane DG) intégrée sous `/caisse` : connexion Microsoft, CSRF, journal nominatif ; 100 tests |
 | 08/12/2026 | V8 : **brique Rimport** (reprise d'écritures Ciel / Sage : FEC + export paramétré, multi-journaux, doublons par pièce + date) ; aucun client paramétré pour l'instant ; 112 tests |
+| 21/12/2026 | V9.2 : Assistant 471, **paiements fournisseurs sans facture** (401 passés en banque, non lettrés) : tableau par fournisseur sur la page, 3e Excel regroupé par fournisseur joint au mail ; 170 tests |
 | 11/12/2026 | V9.1 : Analyse du FEC, **rapport PDF par cycle comptable** avec balances âgées et délais de paiement clients / fournisseurs ; dépendances pdfkit, @fontsource/open-sans, @fontsource/montserrat ; 166 tests |
 | 11/12/2026 | V9 : **nouvelle brique Analyse du FEC** (`/fec`) : classement des comptes, immobilisations, TVA et tiers ; écran + Excel ; sans Pennylane ; 159 tests |
 | 11/12/2026 | V8.12 : Rimport, comptes à créer finissant par 0 créés sans les zéros de fin ; table de correspondance BENEDICTE ARNAUD avec les 12 comptes 41106xx réservés par Pennylane (à renseigner, écritures bloquées en attendant) ; 142 tests |

@@ -4,12 +4,14 @@
  * - Liste des dossiers : Firm API v1  GET /api/external/firm/v1/companies
  * - Données d'un dossier : Company API v2 + en-tête X-Company-Id
  */
-const { retraiter, estLettree } = require('./retraitement');
+const { retraiter, retraiterFournisseurs, estLettree } = require('./retraitement');
 
 const BASE = 'https://app.pennylane.com/api/external';
 const COMPTES = ['4716', '4717'];
 
-class PennylaneError extends Error {}
+class PennylaneError extends Error {
+  constructor(message, statut) { super(message); this.statut = statut; }
+}
 
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -33,7 +35,7 @@ class Pennylane {
       if (r.status === 401) throw new PennylaneError('Jeton Pennylane refusé (expiré ou invalide).');
       if (r.status === 403) throw new PennylaneError('Accès refusé par Pennylane : vérifiez les permissions du jeton.');
       if (r.status === 404) throw new PennylaneError('Dossier introuvable ou non géré par le cabinet.');
-      if (!r.ok) throw new PennylaneError(`Erreur Pennylane ${r.status} : ${(await r.text()).slice(0, 200)}`);
+      if (!r.ok) throw new PennylaneError(`Erreur Pennylane ${r.status} : ${(await r.text()).slice(0, 200)}`, r.status);
       return r.json();
     }
     throw new PennylaneError('Pennylane limite les requêtes : réessayez dans une minute.');
@@ -79,6 +81,59 @@ class Pennylane {
       }
     }
     return res;
+  }
+
+  /** { ledger_account_id: { number, label } } pour les comptes dont le numéro commence par `prefixe`. */
+  async comptesPrefixe(companyId, prefixe) {
+    const res = {};
+    const filter = JSON.stringify([{ field: 'number', operator: 'start_with', value: prefixe }]);
+    for (const a of await this.toutesLesPages('ledger_accounts', { filter, limit: 1000 }, companyId)) {
+      res[a.id] = { number: a.number, label: a.label || a.name || '' };
+    }
+    return res;
+  }
+
+  /**
+   * Écritures (ids) qui mouvementent un compte de banque 51* : on lit toutes leurs lignes,
+   * 100 écritures par appel (filtre ledger_entry_id), ou écriture par écriture si ce filtre est refusé.
+   */
+  async ecrituresBancaires(companyId, entryIds, comptesBanque) {
+    const banque = (l) => {
+      const acc = l.ledger_account || {};
+      return String(acc.number || (comptesBanque[acc.id] || {}).number || '').startsWith('51');
+    };
+    const res = new Set();
+    const ids = [...new Set(entryIds.map(String))];
+    try {
+      for (let i = 0; i < ids.length; i += 100) {
+        const filter = JSON.stringify([{ field: 'ledger_entry_id', operator: 'in', value: ids.slice(i, i + 100).join(',') }]);
+        for (const l of await this.toutesLesPages('ledger_entry_lines', { filter, limit: 100 }, companyId)) {
+          if (banque(l) && l.ledger_entry && l.ledger_entry.id) res.add(String(l.ledger_entry.id));
+        }
+      }
+      return res;
+    } catch (e) {
+      if (!(e instanceof PennylaneError) || e.statut !== 400) throw e;
+    }
+    for (const id of ids.slice(0, 500)) {
+      const lignes = await this.toutesLesPages(`ledger_entries/${id}/ledger_entry_lines`, { limit: 100 }, companyId);
+      if (lignes.some(banque)) res.add(id);
+    }
+    return res;
+  }
+
+  /** Paiements et remboursements fournisseurs (401*) passés en banque et non lettrés, par fournisseur. */
+  async fournisseursNonLettres(companyId, { depuis, jusqu, seuil = 0 } = {}) {
+    const comptes = await this.comptesPrefixe(companyId, '401');
+    const ids = Object.keys(comptes);
+    const lignes = [];
+    for (let i = 0; i < ids.length; i += 100) lignes.push(...await this.lignes(companyId, ids.slice(i, i + 100), depuis, jusqu));
+    const nonLettrees = lignes.filter((l) => !estLettree(l) && l.ledger_entry && l.ledger_entry.id);
+    if (!nonLettrees.length) return [];
+    const bancaires = await this.ecrituresBancaires(companyId, nonLettrees.map((l) => l.ledger_entry.id), await this.comptesPrefixe(companyId, '51'));
+    const retenues = nonLettrees.filter((l) => bancaires.has(String(l.ledger_entry.id)));
+    await this.completerLibelles(companyId, retenues);
+    return retraiterFournisseurs(retenues, comptes, seuil);
   }
 
   async lignes(companyId, compteIds, depuis, jusqu) {
@@ -136,7 +191,8 @@ class Pennylane {
     const lignes = await this.lignes(companyId, Object.keys(comptes), depuis, jusqu);
     // on ne cherche les libellés que pour les lignes non lettrées (celles qui seront affichées)
     await this.completerLibelles(companyId, lignes.filter((l) => !estLettree(l)));
-    return { companyId, nom, operations: retraiter(lignes, comptes, seuil) };
+    const fournisseurs = await this.fournisseursNonLettres(companyId, { depuis, jusqu, seuil });
+    return { companyId, nom, operations: retraiter(lignes, comptes, seuil), fournisseurs };
   }
 }
 
@@ -171,10 +227,28 @@ class Demo {
         l(11, '2026-10-02', 'VIR SEPA RECU LOGISTIQUE OUEST', '0.00', '3480.00', '4717'),
       ],
     };
-    const lignes = (jeux[companyId] || []).filter(
-      (x) => (!depuis || x.date >= depuis) && (!jusqu || x.date <= jusqu),
-    );
-    return { companyId, nom, operations: retraiter(lignes, {}, seuil) };
+    // Paiements fournisseurs passés en banque, non lettrés avec une facture d'achat
+    const f = (id, date, label, debit, credit, compte, lettre) => ({
+      id, date, label, debit, credit, ledger_account: { id: compte },
+      lettered_ledger_entry_lines: { ids: lettre || [id] },
+    });
+    const comptes401 = { 501: { number: '401AMAZON', label: 'AMAZON EU' }, 502: { number: '401ORANGE', label: 'ORANGE' }, 503: { number: '401METRO', label: 'METRO FRANCE' } };
+    const jeuxF = {
+      12345: [
+        f(51, '2026-09-05', 'CB AMAZON MKTP FR 04/09', '45.90', '0.00', 501),
+        f(52, '2026-10-11', 'CB AMAZON MKTP FR 10/10', '129.00', '0.00', 501),
+        f(53, '2026-09-30', 'PRLV SEPA ORANGE SA', '39.99', '0.00', 502),
+        f(54, '2026-10-30', 'PRLV SEPA ORANGE SA', '39.99', '0.00', 502, [54, 98]), // lettrée avec la facture
+        f(55, '2026-10-14', 'CB METRO NANTES', '412.30', '0.00', 503),
+        f(56, '2026-10-21', 'REMB METRO AVOIR 1182', '0.00', '18.50', 503),
+      ],
+    };
+    const dansPeriode = (x) => (!depuis || x.date >= depuis) && (!jusqu || x.date <= jusqu);
+    const lignes = (jeux[companyId] || []).filter(dansPeriode);
+    return {
+      companyId, nom, operations: retraiter(lignes, {}, seuil),
+      fournisseurs: retraiterFournisseurs((jeuxF[companyId] || []).filter(dansPeriode), comptes401, seuil),
+    };
   }
 }
 

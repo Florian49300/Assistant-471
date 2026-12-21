@@ -1,6 +1,7 @@
 'use strict';
 /**
- * Brique « Assistant 471 » : comptes d'attente 4716 / 4717 Pennylane.
+ * Brique « Assistant 471 » : comptes d'attente 4716 / 4717 Pennylane, et paiements fournisseurs (401*)
+ * passés en banque sans facture d'achat lettrée.
  * Montée sous /471 par le portail (voir src/modules/index.js).
  *
  * Variables d'environnement propres à cette brique :
@@ -12,9 +13,10 @@
 const express = require('express');
 
 const { Pennylane, Demo, PennylaneError } = require('../pennylane');
-const { totaux, nomFichier } = require('../retraitement');
+const { totaux, nomFichier, nbFournisseurs } = require('../retraitement');
 const {
-  TYPES, operationsDe, objetMail, nomExcel, texteAvant, texteApres, tableauxHtml, excelBuffer, emlBuffer,
+  TYPES, operationsDe, objetMail, nomExcel, nomExcelFournisseurs, texteAvant, texteApres, tableauxHtml, excelBuffer,
+  excelFournisseursBuffer, emlBuffer,
 } = require('../documents');
 
 const SIGNATURE = (process.env.CABINET_SIGNATURE || '').replace(/\\n/g, '\n');
@@ -75,26 +77,28 @@ module.exports = function creerRouteur(ctx) {
   r.get('/dossier/:id', async (req, res) => {
     const d = await extraire(req);
     const { depuis, jusqu } = periode(req);
-    journal(req, 'consultation', { outil: '471', dossier: d.nom, dossier_id: d.companyId, operations: d.operations.length });
+    journal(req, 'consultation', { outil: '471', dossier: d.nom, dossier_id: d.companyId, operations: d.operations.length, paiements_fournisseurs: nbFournisseurs(d) });
     res.render('471/dossier', {
       d,
       info: await dossierParId(req.params.id),
       t: totaux(d.operations),
       depenses: operationsDe(d, 'depenses'),
       recettes: operationsDe(d, 'recettes'),
+      fournisseurs: (d.fournisseurs || []).filter((f) => f.operations.length),
+      nbFournisseurs: nbFournisseurs(d),
       depuis: depuis || '',
       jusqu: jusqu || '',
       objet: objetMail(d),
       avant: texteAvant(d),
       apres: texteApres(d),
-      tableaux: d.operations.length ? tableauxHtml(d) : '',
+      tableaux: d.operations.length || nbFournisseurs(d) ? tableauxHtml(d) : '',
       signature: SIGNATURE,
     });
   });
 
   r.post('/dossier/:id/eml', verifierCsrf, async (req, res) => {
     const d = await extraire(req);
-    if (!d.operations.length) throw new HttpError(400, 'Aucune opération à justifier pour ce dossier.');
+    if (!d.operations.length && !nbFournisseurs(d)) throw new HttpError(400, 'Aucune opération à justifier pour ce dossier.');
     const destinataire = String(req.body.destinataire || '').replace(/[\r\n]/g, '').trim();
     const texte = (champ) => String(req.body[champ] || '').replace(/\r\n/g, '\n').trim() || null;
     const buf = await emlBuffer(d, {
@@ -102,9 +106,17 @@ module.exports = function creerRouteur(ctx) {
     });
     const jour = new Date().toISOString().slice(0, 10);
     journal(req, 'mail_eml', {
-      outil: '471', dossier: d.nom, dossier_id: d.companyId, operations: d.operations.length, destinataire: destinataire || null,
+      outil: '471', dossier: d.nom, dossier_id: d.companyId, operations: d.operations.length,
+      paiements_fournisseurs: nbFournisseurs(d), destinataire: destinataire || null,
     });
     telechargement(res, `${nomFichier(d.nom)}_mail_${jour}.eml`, 'message/rfc822', buf);
+  });
+
+  r.post('/dossier/:id/excel/fournisseurs', verifierCsrf, async (req, res) => {
+    const d = await extraire(req);
+    if (!nbFournisseurs(d)) throw new HttpError(400, 'Aucun paiement fournisseur sans facture pour ce dossier.');
+    journal(req, 'excel', { outil: '471', type: 'fournisseurs', dossier: d.nom, dossier_id: d.companyId });
+    telechargement(res, nomExcelFournisseurs(d), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', await excelFournisseursBuffer(d));
   });
 
   r.post('/dossier/:id/excel/:type', verifierCsrf, async (req, res) => {

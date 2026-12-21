@@ -1,8 +1,8 @@
 <%- include('../partials/haut', { titre: d.nom + '' }) %>
-<% const n = d.operations.length; const lienDossier = base + '/dossier/' + encodeURIComponent(d.companyId); %>
+<% const n = d.operations.length + nbFournisseurs; const lienDossier = base + '/dossier/' + encodeURIComponent(d.companyId); %>
 <p class="muted" style="margin:0 0 6px"><a href="<%= base %>">← Tous les dossiers</a></p>
 <h1><%= d.nom %></h1>
-<p class="sous"><% if (info.code) { %>Code client <%= info.code %> · <% } %>Comptes 4716 / 4717 · opérations non lettrées</p>
+<p class="sous"><% if (info.code) { %>Code client <%= info.code %> · <% } %>Comptes 4716 / 4717 et paiements fournisseurs 401 · opérations non lettrées</p>
 
 <form class="carte" method="get">
   <h2>Période</h2>
@@ -15,7 +15,7 @@
 </form>
 
 <% if (!n) { %>
-<div class="carte"><h2>Rien à demander</h2><p class="muted" style="margin:0">Aucune opération non lettrée sur les comptes 4716 / 4717 pour cette période.</p></div>
+<div class="carte"><h2>Rien à demander</h2><p class="muted" style="margin:0">Aucune opération non lettrée sur les comptes 4716 / 4717 et aucun paiement fournisseur sans facture pour cette période.</p></div>
 <% } else { %>
 <% for (const [titre, ops, champ, cls, total] of [['Dépenses à justifier', depenses, 'depense', 'dep', t.depenses], ['Recettes à justifier', recettes, 'recette', 'rec', t.recettes]]) { %>
 <div class="carte">
@@ -35,6 +35,26 @@
 </div>
 <% } %>
 
+<div class="carte">
+  <h2>Paiements fournisseurs sans facture · <%= nbFournisseurs %> opération<%= nbFournisseurs > 1 ? 's' : '' %><% if (fournisseurs.length) { %> · <%= fournisseurs.length %> fournisseur<%= fournisseurs.length > 1 ? 's' : '' %><% } %></h2>
+  <p class="muted" style="margin:0 0 10px">Règlements bancaires passés sur les comptes fournisseurs 401 et non lettrés avec une facture d'achat (montant négatif = remboursement reçu).</p>
+  <% if (!fournisseurs.length) { %><p class="muted" style="margin:0">Aucun.</p><% } else { %>
+  <table>
+    <thead><tr><th>Date</th><th>Libellé bancaire</th><th>Compte</th><th class="m">Montant</th></tr></thead>
+    <tbody>
+    <% for (const f of fournisseurs) { %>
+      <tr class="fournisseur"><td colspan="3"><b><%= f.nom %></b></td><td class="m"><b><%= euros(f.total) %></b></td></tr>
+      <% for (const o of f.operations) { %>
+      <tr><td><%= dateFr(o.date) %></td><td><%= o.libelle || '(sans libellé)' %><% if (o.montant < 0) { %> <span class="muted">(remboursement)</span><% } %></td><td class="muted"><%= f.compte %></td>
+          <td class="m dep"><%= euros(o.montant) %></td></tr>
+      <% } %>
+    <% } %>
+    </tbody>
+    <tfoot><tr><td></td><td>Total</td><td></td><td class="m dep"><%= euros(fournisseurs.reduce((t, f) => t + f.total, 0)) %></td></tr></tfoot>
+  </table>
+  <% } %>
+</div>
+
 <form class="carte" method="post" action="<%= lienDossier %>/eml">
   <input type="hidden" name="csrf" value="<%= csrf %>">
   <input type="hidden" name="depuis" value="<%= depuis %>"><input type="hidden" name="jusqu" value="<%= jusqu %>">
@@ -44,7 +64,7 @@
       <input id="dest" type="email" name="destinataire" placeholder="client@exemple.fr"></div>
     <div><label>Objet</label><input type="text" value="<%= objet %>" disabled></div>
     <div><label for="avant">Texte avant les tableaux</label>
-      <textarea id="avant" name="avant" rows="5" style="min-height:110px"><%= avant %></textarea></div>
+      <textarea id="avant" name="avant" rows="7" style="min-height:150px"><%= avant %></textarea></div>
     <div><label for="apres">Texte après les tableaux</label>
       <textarea id="apres" name="apres" rows="9" style="min-height:190px"><%= apres %></textarea></div>
     <div><label>Aperçu du mail</label>
@@ -61,8 +81,9 @@
     <button class="btn" type="submit">Télécharger le mail (.eml)</button>
     <% if (depenses.length) { %><button class="btn sec" type="submit" formaction="<%= lienDossier %>/excel/depenses">Excel Dépenses</button><% } %>
     <% if (recettes.length) { %><button class="btn sec" type="submit" formaction="<%= lienDossier %>/excel/recettes">Excel Recettes</button><% } %>
+    <% if (fournisseurs.length) { %><button class="btn sec" type="submit" formaction="<%= lienDossier %>/excel/fournisseurs">Excel Fournisseurs</button><% } %>
   </div>
-  <p class="muted" style="margin:12px 0 0">Le .eml contient en pièces jointes l'Excel des dépenses et celui des recettes (tous les sous-comptes 4716 / 4717 regroupés). Ouvrez-le avec Outlook : il s'affiche comme un nouveau message en HTML, prêt à envoyer. Ajoutez votre signature avec Insertion &gt; Signature.</p>
+  <p class="muted" style="margin:12px 0 0">Le .eml contient en pièces jointes l'Excel des dépenses et celui des recettes (tous les sous-comptes 4716 / 4717 regroupés), et l'Excel des paiements fournisseurs sans facture (un seul fichier, regroupé par fournisseur). Ouvrez-le avec Outlook : il s'affiche comme un nouveau message en HTML, prêt à envoyer. Ajoutez votre signature avec Insertion &gt; Signature.</p>
 </form>
 <% } %>
 <style>
@@ -70,6 +91,7 @@
   .apercu table{width:auto}
   .apercu th{text-transform:none;letter-spacing:0;font-size:14.5px}
   .apercu td,.apercu th{font-size:14.5px}
+  tr.fournisseur td{background:var(--gl,#edf6ea)}
 </style>
 <script>
   const html = t => t.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
