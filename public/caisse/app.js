@@ -32,6 +32,7 @@
   async function chargerSocietes() {
     try {
       etat.societes = await api('/api/societes');
+      if (!etat.societes.length) message($('etat-connexion'), 'info', 'Aucune société paramétrée pour ce cabinet pour l\u2019instant : chaque société est ajoutée par une fiche (src/modules/caisse/societes/) à partir d\u2019un export de sa caisse.');
       $('societe').innerHTML = '<option value="">— Choisir une société —</option>' +
         etat.societes.map(s => `<option value="${echapper(s.id)}">${echapper(s.nom)}</option>`).join('');
     } catch (e) {

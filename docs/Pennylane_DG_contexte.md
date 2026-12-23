@@ -290,6 +290,7 @@ Dernière mise à jour : 26/11/2026 · Florian, service informatique (informatiq
 | 20/11/2026 | BDP : ventes en 706110000 / 706120000 / 706130000. Choix automatique entre exemplaires identiques d'un compte Pennylane |
 | 26/11/2026 | Fichier de contexte refondu |
 | 11/12/2026 | Rimport : comptes finissant par 0 créés sans les zéros de fin ; BENEDICTE ARNAUD, table de correspondance pour 12 comptes 41106xx réservés par Pennylane (à renseigner) |
+| 23/12/2026 | Import caisse aussi dans l'espace Agora Experts (`/agora-experts/caisse`) : il ne montre que les fiches `"cabinet": "agora"` (aucune pour l'instant). Pour ranger une société chez Agora, ajouter cette rubrique à sa fiche |
 | 23/12/2026 | TEST AGORA : fiche créée (journal VE), paramétrage des comptes à faire sur un export réel |
 | 21/12/2026 | Message d'erreur 403 précisé : « clé en lecture seule » à l'envoi (avec la réponse de Pennylane), permissions manquantes en lecture ; affiché une seule fois au lieu de sur chaque journée |
 | 11/12/2026 | JESSI'FAIM : compte 6580000 (journal CA) → 471000000, journaux VE et CA acceptés |

@@ -62,7 +62,7 @@ module.exports = [
       'Fichiers de ventes des clients (caisses, factures) transformés en écritures et créés dans leur dossier Pennylane, après contrôle et confirmation.',
     tags: ['Pennylane', 'Caisses / Z', 'Envoi contrôlé'],
     icone: ICONES.caisse,
-    cabinet: 'dg',
+    cabinets: ['dg', 'agora'],
     chemin: '/caisse',
     routeur: require('./caisse/routeur'),
   },

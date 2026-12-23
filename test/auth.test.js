@@ -116,11 +116,18 @@ test('connexion réussie : nom affiché, accès aux dossiers, retour à la page 
   assert.match(html, /5 outils disponibles/);
   const dg = await (await nav('/durand-godeau')).text();
   for (const chemin of ['/471', '/tvs', '/caisse', '/rimport', '/fec']) assert.match(dg, new RegExp(`href="${chemin}"`));
-  assert.match(html, /2 outils disponibles/); // Agora Experts : Assistant 471 et TVS 2026
+  assert.match(html, /3 outils disponibles/); // Agora Experts : Assistant 471, TVS 2026, Import caisse
   const agora = await (await nav('/agora-experts')).text();
   assert.match(agora, /href="\/agora-experts\/471"/);
   assert.match(agora, /href="\/agora-experts\/tvs"/);
+  assert.match(agora, /href="\/agora-experts\/caisse"/);
   assert.doesNotMatch(agora, /href="\/(471|caisse|rimport|fec)"/);
+  // Import caisse de l'espace Agora : page servie, aucune société (celles de Durand Godeau restent chez Durand Godeau)
+  const pageCaisse = await (await nav('/agora-experts/caisse')).text();
+  assert.match(pageCaisse, /CAISSE_BASE = "\/agora-experts\/caisse"/);
+  assert.deepEqual(await (await nav('/agora-experts/caisse/api/societes')).json(), []);
+  const societesDg = await (await nav('/caisse/api/societes')).json();
+  assert.ok(societesDg.some((x) => x.id === 'solau') && societesDg.some((x) => x.id === 'test-agora'));
   // Assistant 471 dans l'espace Agora : liens, fil d'Ariane et logo du cabinet
   const a471 = await (await nav('/agora-experts/471')).text();
   assert.match(a471, /href="\/agora-experts\/471\/dossier\/12345"/);

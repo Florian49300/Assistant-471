@@ -58,7 +58,12 @@ const publier = (p) => ({
  */
 module.exports = function creerRouteur(ctx, options = {}) {
   const { journal } = ctx;
-  const societes = options.societes || chargerSocietes();
+  // Sociétés du cabinet de l'espace : rubrique "cabinet" de la fiche ('dg' par défaut, 'agora' pour Agora Experts).
+  // L'Import caisse de l'espace Agora ne voit donc que les fiches marquées "cabinet": "agora" (aucune pour l'instant).
+  const idCabinet = ctx.cabinet ? ctx.cabinet.id : 'dg';
+  const societes = options.societes || Object.fromEntries(
+    Object.entries(chargerSocietes()).filter(([, s]) => (s.cabinet || 'dg') === idCabinet),
+  );
   const r = express.Router();
 
   // Connexion obligatoire : page -> redirection vers la connexion ; API -> 401 JSON
@@ -109,7 +114,7 @@ module.exports = function creerRouteur(ctx, options = {}) {
 
   // ---------- Page ----------
   r.get('/', (req, res) => {
-    journal(req, 'consultation', { outil: 'caisse' });
+    journal(req, 'consultation', { outil: 'caisse', cabinet: idCabinet });
     res.render('caisse/index');
   });
 

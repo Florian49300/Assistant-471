@@ -2,6 +2,8 @@
   "_aide": "Copier ce fichier en societes/<id>.json (sans '_' devant) pour ajouter une société au menu.",
   "id": "identifiant-court-unique",
   "nom": "Nom affiché dans le menu déroulant",
+  "cabinet": "dg",
+  "_cabinet": "Espace où la société apparaît : \"dg\" (Durand Godeau, par défaut) ou \"agora\" (Agora Experts).",
   "importeur": "jalia-caisse",
   "caisseId": "",
   "nomPennylane": "Nom exact de la société dans Pennylane (contrôle à la connexion, facultatif)",
