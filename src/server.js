@@ -166,8 +166,12 @@ app.get('/logout', (req, res) => {
 // --------------------------------------------------------------------------
 // Accueil du portail + briques
 // --------------------------------------------------------------------------
-// Accueil : une tuile par cabinet (Durand Godeau, Agora Experts) ; page du cabinet : ses outils
-const outilsDe = (e) => MODULES.filter((m) => (m.cabinet || 'dg') === e.id);
+// Accueil : une tuile par cabinet (Durand Godeau, Agora Experts) ; page du cabinet : ses outils.
+// Une brique peut être dans plusieurs cabinets (`cabinets`) : adresse d'origine chez Durand Godeau (/471),
+// adresse préfixée par l'espace ailleurs (/agora-experts/471), avec une instance de routeur par cabinet.
+const cabinetsDe = (m) => [].concat(m.cabinets || m.cabinet || 'dg');
+const cheminDans = (m, e) => (e.id === 'dg' ? m.chemin : e.chemin + m.chemin);
+const outilsDe = (e) => MODULES.filter((m) => cabinetsDe(m).includes(e.id)).map((m) => ({ ...m, lien: cheminDans(m, e) }));
 app.get('/', connexionRequise, (req, res) =>
   res.render('portail', { vue: 'accueil', espaces: ESPACES.map((e) => ({ ...e, nbOutils: outilsDe(e).filter((m) => m.routeur).length })) }));
 for (const e of ESPACES) {
@@ -178,19 +182,23 @@ for (const e of ESPACES) {
 }
 
 for (const m of MODULES) {
-  const espace = ESPACES.find((e) => e.id === (m.cabinet || 'dg')) || null;
-  if (m.routeur) {
-    app.use(
-      m.chemin,
-      (req, res, next) => { res.locals.module = m; res.locals.espace = espace; res.locals.base = req.baseUrl; next(); },
-      m.routeur(ctx),
-    );
-  } else {
-    app.get(m.chemin, connexionRequise, (req, res) => {
-      res.locals.module = m;
-      res.locals.espace = espace;
-      res.render('bientot', { m });
-    });
+  for (const id of cabinetsDe(m)) {
+    const espace = ESPACES.find((e) => e.id === id);
+    if (!espace) throw new Error(`Brique ${m.id} : cabinet « ${id} » inconnu (src/espaces.js)`);
+    const chemin = cheminDans(m, espace);
+    if (m.routeur) {
+      app.use(
+        chemin,
+        (req, res, next) => { res.locals.module = m; res.locals.espace = espace; res.locals.base = req.baseUrl; next(); },
+        m.routeur({ ...ctx, cabinet: espace }),
+      );
+    } else {
+      app.get(chemin, connexionRequise, (req, res) => {
+        res.locals.module = m;
+        res.locals.espace = espace;
+        res.render('bientot', { m });
+      });
+    }
   }
 }
 

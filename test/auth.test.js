@@ -116,9 +116,18 @@ test('connexion réussie : nom affiché, accès aux dossiers, retour à la page 
   assert.match(html, /5 outils disponibles/);
   const dg = await (await nav('/durand-godeau')).text();
   for (const chemin of ['/471', '/tvs', '/caisse', '/rimport', '/fec']) assert.match(dg, new RegExp(`href="${chemin}"`));
+  assert.match(html, /2 outils disponibles/); // Agora Experts : Assistant 471 et TVS 2026
   const agora = await (await nav('/agora-experts')).text();
-  assert.match(agora, /Aucun outil disponible pour l(&#39;|')instant/);
-  assert.doesNotMatch(agora, /href="\/471"/);
+  assert.match(agora, /href="\/agora-experts\/471"/);
+  assert.match(agora, /href="\/agora-experts\/tvs"/);
+  assert.doesNotMatch(agora, /href="\/(471|caisse|rimport|fec)"/);
+  // Assistant 471 dans l'espace Agora : liens, fil d'Ariane et logo du cabinet
+  const a471 = await (await nav('/agora-experts/471')).text();
+  assert.match(a471, /href="\/agora-experts\/471\/dossier\/12345"/);
+  assert.match(a471, /href="\/agora-experts">Agora Experts<\/a>/);
+  assert.match(a471, /logo-agora\.png/);
+  assert.equal((await nav('/agora-experts/471/dossier/12345')).status, 200);
+  assert.equal((await nav('/agora-experts/tvs')).status, 200);
   const p471 = await (await nav('/471')).text();
   assert.match(p471, /SARL Exemple Boulangerie/);
   assert.match(p471, /href="\/durand-godeau">Durand Godeau<\/a>/); // fil d'Ariane : Mes outils › Durand Godeau › Assistant 471

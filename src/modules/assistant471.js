@@ -5,7 +5,8 @@
  * Montée sous /471 par le portail (voir src/modules/index.js).
  *
  * Variables d'environnement propres à cette brique :
- *   PENNYLANE_TOKEN     jeton API cabinet (lecture seule) - obligatoire hors démo
+ *   PENNYLANE_TOKEN     jeton API cabinet Durand Godeau (lecture seule) - obligatoire hors démo
+ *   PENNYLANE_TOKEN_AGORA  jeton API cabinet Agora Experts (espace /agora-experts/471)
  *   CABINET_SIGNATURE   signature ajoutée au mail (\n = retour à la ligne) - vide par défaut
  *   CABINET_EXPEDITEUR  adresse « De » du brouillon (facultatif)
  *   SEUIL               montant minimum retenu, en euros (défaut 0)
@@ -19,8 +20,6 @@ const {
   excelFournisseursBuffer, emlBuffer,
 } = require('../documents');
 
-const SIGNATURE = (process.env.CABINET_SIGNATURE || '').replace(/\\n/g, '\n');
-const EXPEDITEUR = process.env.CABINET_EXPEDITEUR || '';
 const SEUIL = Number(String(process.env.SEUIL || '0').replace(',', '.')) || 0;
 
 /**
@@ -29,15 +28,24 @@ const SEUIL = Number(String(process.env.SEUIL || '0').replace(',', '.')) || 0;
  */
 module.exports = function creerRouteur(ctx) {
   const { DEMO, connexionRequise, verifierCsrf, journal, HttpError, telechargement } = ctx;
-  if (!DEMO && !process.env.PENNYLANE_TOKEN) console.warn('⚠ [471] PENNYLANE_TOKEN non défini');
+  // Un cabinet = un compte cabinet Pennylane : jeton, signature et expéditeur propres à l'espace.
+  // Durand Godeau : PENNYLANE_TOKEN, CABINET_SIGNATURE, CABINET_EXPEDITEUR.
+  // Agora Experts : PENNYLANE_TOKEN_AGORA, CABINET_SIGNATURE_AGORA, CABINET_EXPEDITEUR_AGORA.
+  const suffixe = ctx.cabinet && ctx.cabinet.id !== 'dg' ? `_${String(ctx.cabinet.id).toUpperCase()}` : '';
+  const NOM_JETON = `PENNYLANE_TOKEN${suffixe}`;
+  const JETON = process.env[NOM_JETON] || '';
+  const SIGNATURE = (process.env[`CABINET_SIGNATURE${suffixe}`] || '').replace(/\\n/g, '\n');
+  const EXPEDITEUR = process.env[`CABINET_EXPEDITEUR${suffixe}`] || '';
+  const CABINET = ctx.cabinet ? ctx.cabinet.id : 'dg';
+  if (!DEMO && !JETON) console.warn(`⚠ [471${suffixe ? ' ' + CABINET : ''}] ${NOM_JETON} non défini`);
 
   const r = express.Router();
   r.use(connexionRequise);
 
   function client() {
     if (DEMO) return new Demo();
-    if (!process.env.PENNYLANE_TOKEN) throw new PennylaneError("PENNYLANE_TOKEN n'est pas configuré sur le serveur.");
-    return new Pennylane(process.env.PENNYLANE_TOKEN);
+    if (!JETON) throw new PennylaneError(`Le jeton Pennylane de ce cabinet (${NOM_JETON}) n'est pas configuré sur le serveur (Render > Environment).`);
+    return new Pennylane(JETON);
   }
 
   const cache = { t: 0, dossiers: [] };
@@ -98,7 +106,7 @@ module.exports = function creerRouteur(ctx) {
   r.get('/dossier/:id', async (req, res) => {
     const { d, p } = await extraire(req);
     const { depuis, jusqu } = p;
-    journal(req, 'consultation', { outil: '471', dossier: d.nom, dossier_id: d.companyId, operations: d.operations.length, paiements_fournisseurs: nbFournisseurs(d) });
+    journal(req, 'consultation', { outil: '471', cabinet: CABINET, dossier: d.nom, dossier_id: d.companyId, operations: d.operations.length, paiements_fournisseurs: nbFournisseurs(d) });
     res.render('471/dossier', {
       d,
       info: await dossierParId(req.params.id),
@@ -128,7 +136,7 @@ module.exports = function creerRouteur(ctx) {
     });
     const jour = new Date().toISOString().slice(0, 10);
     journal(req, 'mail_eml', {
-      outil: '471', dossier: d.nom, dossier_id: d.companyId, operations: d.operations.length,
+      outil: '471', cabinet: CABINET, dossier: d.nom, dossier_id: d.companyId, operations: d.operations.length,
       paiements_fournisseurs: nbFournisseurs(d), destinataire: destinataire || null,
     });
     telechargement(res, `${nomFichier(d.nom)}_mail_${jour}.eml`, 'message/rfc822', buf);
@@ -137,7 +145,7 @@ module.exports = function creerRouteur(ctx) {
   r.post('/dossier/:id/excel/fournisseurs', verifierCsrf, async (req, res) => {
     const { d } = await extraire(req);
     if (!nbFournisseurs(d)) throw new HttpError(400, 'Aucun paiement fournisseur sans facture pour ce dossier.');
-    journal(req, 'excel', { outil: '471', type: 'fournisseurs', dossier: d.nom, dossier_id: d.companyId });
+    journal(req, 'excel', { outil: '471', cabinet: CABINET, type: 'fournisseurs', dossier: d.nom, dossier_id: d.companyId });
     telechargement(res, nomExcelFournisseurs(d), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', await excelFournisseursBuffer(d));
   });
 
@@ -145,7 +153,7 @@ module.exports = function creerRouteur(ctx) {
     const type = req.params.type;
     if (!TYPES[type]) throw new HttpError(404, 'Fichier inconnu.');
     const { d } = await extraire(req);
-    journal(req, 'excel', { outil: '471', type, dossier: d.nom, dossier_id: d.companyId });
+    journal(req, 'excel', { outil: '471', cabinet: CABINET, type, dossier: d.nom, dossier_id: d.companyId });
     telechargement(res, nomExcel(d, type), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', await excelBuffer(d, type));
   });
 

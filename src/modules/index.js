@@ -12,6 +12,10 @@
  * Une entrée sans `routeur` s'affiche comme une tuile « Bientôt disponible ».
  *
  * `cabinet` : espace où la tuile apparaît (voir src/espaces.js) : 'dg' (Durand Godeau) ou 'agora' (Agora Experts).
+ * `cabinets` : liste, pour une brique présente dans plusieurs espaces (ex. ['dg', 'agora']). Dans l'espace
+ * Durand Godeau la brique garde son adresse (/471) ; dans un autre espace elle est servie sous l'adresse
+ * de l'espace (/agora-experts/471), avec son propre fil d'Ariane et, pour l'Assistant 471, le jeton
+ * Pennylane du cabinet (PENNYLANE_TOKEN_AGORA, voir src/modules/assistant471.js).
  */
 
 // Icônes au trait (24×24), dans le style des tuiles du cabinet
@@ -36,7 +40,7 @@ module.exports = [
       "Comptes d'attente 4716 / 4717 : opérations à justifier par dossier, tableaux Dépenses / Recettes et mail client prêt à envoyer.",
     tags: ['Pennylane', 'Dépenses / Recettes', 'Mail Outlook'],
     icone: ICONES.balance,
-    cabinet: 'dg',
+    cabinets: ['dg', 'agora'],
     chemin: '/471',
     routeur: require('./assistant471'),
   },
@@ -47,7 +51,7 @@ module.exports = [
       'Vérification des taxes sur les véhicules de tourisme 2026 (CO₂ + polluants) : parc, prorata, exonérations et écart avec le déclaré.',
     tags: ['CO₂ + polluants', 'Contrôle 3310-A / 3517', 'Export CSV'],
     icone: ICONES.voiture,
-    cabinet: 'dg',
+    cabinets: ['dg', 'agora'],
     chemin: '/tvs',
     routeur: require('./tvs'),
   },

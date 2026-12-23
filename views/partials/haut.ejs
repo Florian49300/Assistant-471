@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title><%= typeof titre !== "undefined" ? titre : "Mes outils" %> · Cabinet Durand Godeau</title>
+<title><%= typeof titre !== "undefined" ? titre : "Mes outils" %> · <%= typeof espace !== 'undefined' && espace && espace.id === 'agora' ? 'Agora Experts' : 'Cabinet Durand Godeau' %></title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&display=swap">
@@ -126,12 +126,13 @@
 <% if (DEMO) { %><div class="bandeau-demo">Mode démonstration : données fictives (Assistant 471)</div><% } %>
 <% if (typeof sansEntete === 'undefined' || !sansEntete) { %>
 <header class="entete"><div class="in">
-  <a class="logo" href="/" title="Mes outils"><img src="/static/img/logo-dg.jpg" alt="Durand Godeau &amp; Associés"></a>
+  <% const espaceAgora = typeof espace !== 'undefined' && espace && espace.id === 'agora'; %>
+  <a class="logo" href="/" title="Mes outils"><img src="<%= espaceAgora ? '/static/img/logo-agora.png' : '/static/img/logo-dg.jpg' %>" alt="<%= espaceAgora ? 'Agora Experts' : 'Durand Godeau & Associés' %>"></a>
   <nav class="ariane" aria-label="Fil d'Ariane">
     <span class="sep"></span>
     <a <%- module || espace ? '' : 'class="ici" ' %>href="/">Mes outils</a>
     <% if (espace) { %><span class="sep"></span><a <%- module ? '' : 'class="ici" ' %>href="<%= espace.chemin %>"><%= espace.court %></a><% } %>
-    <% if (module) { %><span class="sep"></span><a class="ici" href="<%= module.chemin %>"><%= module.titre %></a><% } %>
+    <% if (module) { %><span class="sep"></span><a class="ici" href="<%= base || module.chemin %>"><%= module.titre %></a><% } %>
   </nav>
   <div class="sp"></div>
   <% if (connecte) { %>

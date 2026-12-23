@@ -16,7 +16,7 @@ module.exports = function creerRouteur(ctx) {
   r.use(connexionRequise);
 
   r.get('/', (req, res) => {
-    journal(req, 'consultation', { outil: 'tvs' });
+    journal(req, 'consultation', { outil: 'tvs', cabinet: ctx.cabinet ? ctx.cabinet.id : 'dg' });
     res.render('tvs/index');
   });
 
@@ -26,7 +26,7 @@ module.exports = function creerRouteur(ctx) {
     const action = String(req.body.action || '');
     if (!ACTIONS.has(action)) return res.status(400).json({ ok: false });
     journal(req, action, {
-      outil: 'tvs',
+      outil: 'tvs', cabinet: ctx.cabinet ? ctx.cabinet.id : 'dg',
       client: String(req.body.client || '').slice(0, 120) || null,
       vehicules: Number(req.body.vehicules) || 0,
     });

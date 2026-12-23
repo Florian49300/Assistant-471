@@ -38,7 +38,7 @@
     <% } else { %>
     <div class="tiles">
     <% for (const m of modules) { const actif = Boolean(m.routeur); %>
-      <<%= actif ? 'a' : 'div' %> class="tile<%= actif ? '' : ' bientot' %>"<% if (actif) { %> href="<%= m.chemin %>"<% } else { %> aria-disabled="true"<% } %>>
+      <<%= actif ? 'a' : 'div' %> class="tile<%= actif ? '' : ' bientot' %>"<% if (actif) { %> href="<%= m.lien || m.chemin %>"<% } else { %> aria-disabled="true"<% } %>>
         <div class="ic" aria-hidden="true"><%- m.icone %></div>
         <h3><%= m.titre %></h3>
         <p><%= m.description %></p>
