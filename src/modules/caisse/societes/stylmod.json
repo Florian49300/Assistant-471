@@ -5,7 +5,7 @@
   "importeur": "fiche-mensuelle",
   "nomPennylane": "",
   "journal": "VT",
-  "feuille": "FICHE_MENSUELLE",
+  "feuille": "FICHE MENSUELLE",
   "formatPiece": "RECETTES {jj}/{mm}/{aaaa}",
   "libellePiece": "RECETTES {jj}/{mm}/{aaaa}",
   "libelleControle": "à rapprocher de la ligne TOTAL de la fiche mensuelle",

@@ -164,6 +164,7 @@ function ouvrirClasseurXls(buffer) {
     const f = feuilles.find((x) => x.nom === nom) || feuilles[0];
     if (!f) throw new Error('aucune feuille dans le classeur');
     const lignes = [];
+    const erreurs = [];                    // cellules en erreur (#REF!, #DIV/0!…) : [ligne, colonne], valeur rendue vide
     const poser = (l, c, v) => { (lignes[l] = lignes[l] || [])[c] = v; };
     let formuleChaine = null;
     for (const r of enregistrements(wb, f.pos)) {
@@ -183,10 +184,11 @@ function ouvrirClasseurXls(buffer) {
           if (d.readUInt16LE(12) === 0xffff) {
             if (d[6] === 0) formuleChaine = { l, c };           // texte : dans l'enregistrement STRING suivant
             else if (d[6] === 1) poser(l, c, Boolean(d[8]));
-            else poser(l, c, '');
+            else { poser(l, c, ''); if (d[6] === 2) erreurs.push([l, c]); }
           } else poser(l, c, d.readDoubleLE(6));
           break;
         }
+        case 0x0205: if (d[7] === 1) erreurs.push([d.readUInt16LE(0), d.readUInt16LE(2)]); break;       // BOOLERR
         case 0x0207:                                                                                    // STRING
           if (formuleChaine) { poser(formuleChaine.l, formuleChaine.c, chaineUnicode(d, 0).texte); formuleChaine = null; }
           break;
@@ -194,7 +196,7 @@ function ouvrirClasseurXls(buffer) {
       }
     }
     for (let l = 0; l < lignes.length; l++) if (!lignes[l]) lignes[l] = [];
-    return { nom: f.nom, lignes };
+    return { nom: f.nom, lignes, erreurs };
   }
 
   return { feuilles: feuilles.map((f) => f.nom), lireFeuille };

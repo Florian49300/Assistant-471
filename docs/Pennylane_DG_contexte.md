@@ -75,7 +75,7 @@ Dernière mise à jour : 26/11/2026 · Florian, service informatique (informatiq
 | SOLAU | `solau.json` | `tableau-caisse` | « AAAA MM FCAISSECOMPTABLE.xlsx » | C1 | sept. 2026 (= tableau LCH, hors TVA) |
 | ROY FABRICE | `roy-fabrice.json` | `rapport-z` | « Report_….xls » (rapport financier récapitulatif 4Cloudoffice, Excel 97-2003) | C1 | nov. 2026 (lecture et totaux, sans envoi) |
 | LE GUIZ' BAR | `le-guiz-bar.json` | `ecritures-caisse` | « EXPP_….csv » (export comptable, séparateur `|`, sans en-tête) | CA | oct. 2026 (lecture et totaux, sans envoi) |
-| STYL'MOD (**Agora Experts**) | `stylmod.json` | `fiche-mensuelle` | « AAAA-MM.ods », feuille FICHE_MENSUELLE | VT | avril 2026 (lecture et totaux, sans envoi) |
+| STYL'MOD (**Agora Experts**) | `stylmod.json` | `fiche-mensuelle` | « AAAA-MM.xls » (ou .xlsx, .ods), feuille FICHE MENSUELLE | VT | avril et juillet 2026 (lecture et totaux, sans envoi) |
 | TEST AGORA | `test-agora.json` | `ecritures-caisse` (à confirmer) | **à fournir** (export de caisse d'un mois complet) | VE | — (fiche créée le 23/12/2026 sans fichier : comptes à paramétrer, journées bloquées en attendant) |
 
 ### 3.1 BDP
@@ -215,7 +215,7 @@ Dernière mise à jour : 26/11/2026 · Florian, service informatique (informatiq
 
 ### 3.8 STYL'MOD (salon de coiffure, dossier Agora Experts)
 
-- **Fichier** : classeur LibreOffice « 2026-04.ods » : un onglet par jour et la feuille **FICHE_MENSUELLE**, seule lue (une ligne par jour, « 1er », 2, 3…). Un .xlsx de même présentation est accepté. Le mois vient du titre de la feuille ; s'il contredit le nom du fichier, le fichier est refusé.
+- **Fichier** : classeur « 2026-07.xls » (Excel 97-2003) : un onglet par jour et la feuille **FICHE MENSUELLE** (ou FICHE_MENSUELLE), seule lue (une ligne par jour, « 1er », 2, 3…). Les formats .xlsx et .ods de même présentation sont acceptés ; le format est reconnu d'après le contenu. Le mois vient du titre de la feuille (« AVRIL 2026 » ou « JUILLET 26 ») ; s'il contredit le nom du fichier, le fichier est refusé.
 - **Écriture** : une par jour ouvert, journal VT, pièce et libellé « RECETTES JJ/MM/AAAA ». Les jours et les lignes à zéro sont ignorés.
 
 | Colonne | Compte | Sens | Libellé |
@@ -228,8 +228,9 @@ Dernière mise à jour : 26/11/2026 · Florian, service informatique (informatiq
 | ESPÈCES (encaissement) | 411CLIENTS puis 530 | crédit puis débit | RECETTES ESPECES |
 
 - **TVA** : montants du tableau TTC. HT = TTC / 1,20 arrondi au centime, TVA = TTC − HT.
-- **Blocages** : ventes ou encaissements différents du TOTAL du jour (pas de compte d'écart pour ce dossier), colonne inconnue remplie (ex. nouvelle coiffeuse, à ajouter dans `ventes`), montant illisible, écriture manuelle « RECETTES » déjà présente à la même date dans le journal VT.
+- **Blocages** : ventes ou encaissements différents du TOTAL du jour (pas de compte d'écart pour ce dossier), colonne inconnue remplie (ex. nouvelle coiffeuse, à ajouter dans `ventes`), montant illisible ou formule en erreur (#REF!), écriture manuelle « RECETTES » déjà présente à la même date dans le journal VT.
 - **Avril 2026** : 22 journées prêtes. HT 11 003,37 €, TVA 2 200,63 €, TTC 13 204,00 € ; espèces 188,50 €, chèques 1 095,50 €, CB 11 920,00 €.
+- **Juillet 2026** (.xls) : 22 journées prêtes. HT 10 481,26 €, TVA 2 096,24 €, TTC 12 577,50 € ; espèces 87,50 €, chèques 1 092,50 €, CB 11 397,50 €.
 
 ### 3.5 HHM PERFORMANCE (factures, pas une caisse)
 

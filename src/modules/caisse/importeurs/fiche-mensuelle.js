@@ -1,14 +1,16 @@
 'use strict';
 // Importeur des classeurs de caisse avec une feuille récapitulative du mois : une ligne par jour (« 1er », 2, 3…),
-// des colonnes de ventes TTC, un TOTAL, puis des colonnes d'encaissement. Exemple : STYL'MOD, « 2026-04.ods ».
+// des colonnes de ventes TTC, un TOTAL, puis des colonnes d'encaissement. Exemple : STYL'MOD, « 2026-07.xls ».
+// Formats .xls (Excel 97-2003), .xlsx et .ods, reconnus d'après le contenu et non l'extension.
 //
-// - Mois lu dans le titre de la feuille (« … du MOIS AVRIL 2026 »), comparé au nom du fichier s'il porte un mois.
+// - Mois lu dans le titre de la feuille (« … du MOIS AVRIL 2026 » ou « … JUILLET 26 »), comparé au nom du fichier s'il porte un mois.
 // - Une écriture par jour non vide. HT = TTC / (1 + taux) arrondi, TVA = TTC - HT : toujours équilibré au centime.
 // - "puis" sur un encaissement : le compte est soldé dans la même écriture vers un autre compte (411CLIENTS -> 530).
 // - Ventes ou encaissements différents du TOTAL du jour, colonne inconnue remplie, montant illisible : journée bloquée.
 
 const { ouvrirClasseur } = require('../lib/xlsx');
 const { ouvrirOds, estOds } = require('../lib/ods');
+const { ouvrirClasseurXls } = require('../lib/xls');
 const { fmt } = require('./jalia-caisse');
 const { centimes, moisDepuisNom } = require('./tableau-caisse');
 
@@ -17,8 +19,8 @@ const MOIS = ['JANVIER', 'FEVRIER', 'MARS', 'AVRIL', 'MAI', 'JUIN', 'JUILLET', '
 const deux = n => String(n).padStart(2, '0');
 
 function moisDepuisTitre(texte) {
-  const m = normaliser(texte).match(new RegExp(`\\b(${MOIS.join('|')})\\s+(20\\d{2})\\b`));
-  return m ? { annee: +m[2], mois: MOIS.indexOf(m[1]) + 1 } : null;
+  const m = normaliser(texte).match(new RegExp(`\\b(${MOIS.join('|')})\\s+(20\\d{2}|\\d{2})\\b`));
+  return m ? { annee: m[2].length === 2 ? 2000 + +m[2] : +m[2], mois: MOIS.indexOf(m[1]) + 1 } : null;
 }
 
 function jourDepuis(v) {
@@ -33,8 +35,35 @@ function remplir(modele, date) {
   return modele.replace(/\{(jj|mm|aaaa)\}/g, (_, k) => ({ jj, mm, aaaa })[k]);
 }
 
+// Classeur .xls présenté avec la même interface que lib/xlsx.js et lib/ods.js
+function ouvrirXls(buffer) {
+  const classeur = ouvrirClasseurXls(buffer);
+  return {
+    feuilles: classeur.feuilles,
+    lireFeuille(nom) {
+      const { lignes, erreurs } = classeur.lireFeuille(nom);
+      const enErreur = new Set(erreurs.map(([l, c]) => `${l},${c}`));
+      return {
+        nom,
+        maxLigne: lignes.length,
+        maxCol: lignes.reduce((m, l) => Math.max(m, l.length), 0),
+        valeur: (c, l) => {
+          if (enErreur.has(`${l - 1},${c - 1}`)) return '#ERREUR';      // jamais comptée pour zéro
+          const v = lignes[l - 1]?.[c - 1];
+          return v === undefined || v === null || v === '' ? null : typeof v === 'number' ? String(v) : v;
+        },
+      };
+    },
+  };
+}
+
+function ouvrir(buffer) {
+  if (buffer.length >= 8 && buffer.readUInt32LE(0) === 0xe011cfd0) return ouvrirXls(buffer);
+  return estOds(buffer) ? ouvrirOds(buffer) : ouvrirClasseur(buffer);
+}
+
 function importer(buffer, config, { nomFichier = '' } = {}) {
-  const classeur = estOds(buffer) ? ouvrirOds(buffer) : ouvrirClasseur(buffer);
+  const classeur = ouvrir(buffer);
   const nomFeuille = classeur.feuilles.find(n => normaliser(n) === normaliser(config.feuille));
   if (!nomFeuille) throw new Error(`feuille « ${config.feuille} » introuvable dans le classeur`);
   const f = classeur.lireFeuille(nomFeuille);
@@ -150,7 +179,7 @@ function importer(buffer, config, { nomFichier = '' } = {}) {
 
 module.exports = {
   id: 'fiche-mensuelle',
-  nom: 'Classeur de caisse avec fiche mensuelle (.ods ou .xlsx, une ligne par jour)',
-  accept: '.ods,.xlsx',
+  nom: 'Classeur de caisse avec fiche mensuelle (.xls, .xlsx ou .ods, une ligne par jour)',
+  accept: '.xls,.xlsx,.ods',
   importer, moisDepuisTitre, jourDepuis, htDepuisTtc,
 };

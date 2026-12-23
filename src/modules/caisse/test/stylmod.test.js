@@ -1,5 +1,5 @@
 'use strict';
-// STYL'MOD (Agora Experts) : fiche mensuelle .ods -> écritures. Fichier fictif ; vrai fichier facultatif : FICHIER_STYLMOD=/chemin npm test
+// STYL'MOD (Agora Experts) : fiche mensuelle .xls ou .ods -> écritures. Fichier fictif ; vrai fichier facultatif : FICHIER_STYLMOD=/chemin npm test
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
@@ -13,6 +13,7 @@ const { moisDepuisTitre, jourDepuis } = require('../importeurs/fiche-mensuelle')
 
 const S = chargerSocietes().stylmod;
 const FICTIF = fs.readFileSync(path.join(__dirname, 'fixtures', 'fiche-mensuelle-exemple-fictive.ods'));
+const FICTIF_XLS = fs.readFileSync(path.join(__dirname, 'fixtures', 'fiche-mensuelle-exemple-fictive.xls'));
 const importer = (buf, nom = '2026-06.ods') => { const r = importeurs[S.importeur].importer(buf, S, { nomFichier: nom }); controler(r.pieces); return r; };
 
 // Petit .ods (zip sans compression) à partir de lignes de cellules
@@ -60,6 +61,17 @@ test('écriture type : espèces par 411CLIENTS puis 530, HT et TVA par produit',
   assert.ok(!r.pieces[1].lignes.some(l => l.compte === '530'));        // jour sans espèces
 });
 
+test('même fiche en .xls (Excel 97-2003, titre « JUIN 26 ») : mêmes écritures ; journée en erreur bloquée, pas ignorée', () => {
+  const r = importer(FICTIF_XLS, '2026-06.xls');
+  const sansErreur = r.pieces.filter(p => p.date !== '2026-06-12');
+  assert.deepEqual(sansErreur.map(p => [p.date, p.lignes]), importer(FICTIF).pieces.map(p => [p.date, p.lignes]));
+  assert.ok(sansErreur.every(p => p.statut === 'prête'));
+  const enErreur = r.pieces.find(p => p.date === '2026-06-12');
+  assert.equal(enErreur.statut, 'bloquée');
+  assert.match(enErreur.raisons.join(), /VALÉRIE.*illisible/);
+  assert.throws(() => importer(FICTIF_XLS, '2026-07.xls'), /06\/2026.*07\/2026/);
+});
+
 test('rapprochement avec la ligne TOTAL de la fiche', () => {
   const r = importer(FICTIF);
   assert.deepEqual(r.resume.rapprochement.map(x => x.fichier), [87900, 6100, 5850, 8450, 79700]);
@@ -79,7 +91,7 @@ test('journées bloquées : totaux incohérents, colonne inconnue, montant illis
 test('fichier refusé : mois du nom différent du titre, feuille, colonne ou titre absents, ligne sans jour', () => {
   assert.throws(() => importer(FICTIF, '2026-07.ods'), /titre de la feuille indique 06\/2026.*07\/2026/);
   assert.doesNotThrow(() => importer(FICTIF, 'caisse.ods'));
-  assert.throws(() => importer(ods([TITRE, ENTETE], { feuille: 'AUTRE' })), /FICHE_MENSUELLE.*introuvable/);
+  assert.throws(() => importer(ods([TITRE, ENTETE], { feuille: 'AUTRE' })), /FICHE MENSUELLE.*introuvable/);
   assert.throws(() => importer(ods([TITRE, ENTETE.filter(x => x !== 'CÉLINE')])), /CÉLINE.*introuvable/);
   assert.throws(() => importer(ods([['sans mois'], ENTETE])), /mois introuvable/);
   assert.throws(() => importer(fiche(['?', 100, 0, 0, 100, 0, 0, 100])), /sans jour reconnu/);
@@ -94,6 +106,8 @@ test('remboursement : montants négatifs passés de l\'autre côté, écriture �
 
 test('lecteurs : titre, jour, cellules répétées', () => {
   assert.deepEqual(moisDepuisTitre('FICHE MENSUELLE du MOIS FÉVRIER 2027'), { annee: 2027, mois: 2 });
+  assert.deepEqual(moisDepuisTitre('FICHE MENSUELLE du MOIS JUILLET 26'), { annee: 2026, mois: 7 });
+  assert.equal(moisDepuisTitre('FICHE MENSUELLE du MOIS JUILLET'), null);
   assert.deepEqual(['1er', '2', '31', '32', 'TOTAL'].map(jourDepuis), [1, 2, 31, null, null]);
   const f = ouvrirOds(FICTIF).lireFeuille('FICHE_MENSUELLE');
   assert.equal(f.valeur(8, 3), 'C.B.');
