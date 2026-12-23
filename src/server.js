@@ -132,6 +132,11 @@ app.get('/auth/microsoft', (req, res) => {
 
 app.get('/auth/callback', async (req, res) => {
   if (!MICROSOFT) return res.redirect('/login');
+  // Retour du lien de consentement administrateur (annuaire Agora Experts) : pas de connexion, juste une confirmation
+  if (String(req.query.admin_consent || '').toLowerCase() === 'true') {
+    console.log(JSON.stringify({ journal: 'consentement_admin', date: new Date().toISOString(), annuaire: String(req.query.tenant || '').slice(0, 40) }));
+    return res.render('login', { flash: "Consentement administrateur enregistré pour votre annuaire Microsoft 365. Les collaborateurs affectés à l'application peuvent maintenant se connecter.", suite: '/' });
+  }
   const etat = req.session.auth;
   try {
     const user = await auth.traiterRetour(req.query, etat);
@@ -170,14 +175,29 @@ app.get('/logout', (req, res) => {
 // Une brique peut être dans plusieurs cabinets (`cabinets`) : adresse d'origine chez Durand Godeau (/471),
 // adresse préfixée par l'espace ailleurs (/agora-experts/471), avec une instance de routeur par cabinet.
 const cabinetsDe = (m) => [].concat(m.cabinets || m.cabinet || 'dg');
+// Espaces visibles par la personne connectée (session.user.cabinets absent = tous ; voir src/auth.js)
+const voitEspace = (req, e) => !req.session.user || !Array.isArray(req.session.user.cabinets) || req.session.user.cabinets.includes(e.id);
+const espacesVisibles = (req) => ESPACES.filter((e) => voitEspace(req, e));
+function accesEspace(e) {
+  return (req, res, next) => {
+    if (!req.session.user || voitEspace(req, e)) return next();
+    journal(req, 'acces_refuse', { espace: e.id, chemin: req.originalUrl.slice(0, 120) });
+    const message = `L'espace ${e.titre} n'est pas ouvert à votre compte.`;
+    if (req.path.startsWith('/api/') || (req.get('accept') || '').includes('application/json')) return res.status(403).json({ erreur: message });
+    res.status(403).render('erreur', { message });
+  };
+}
 const cheminDans = (m, e) => (e.id === 'dg' ? m.chemin : e.chemin + m.chemin);
 const outilsDe = (e) => MODULES.filter((m) => cabinetsDe(m).includes(e.id)).map((m) => ({ ...m, lien: cheminDans(m, e) }));
-app.get('/', connexionRequise, (req, res) =>
-  res.render('portail', { vue: 'accueil', espaces: ESPACES.map((e) => ({ ...e, nbOutils: outilsDe(e).filter((m) => m.routeur).length })) }));
+app.get('/', connexionRequise, (req, res) => {
+  const visibles = espacesVisibles(req);
+  if (visibles.length === 1) return res.redirect(visibles[0].chemin); // un seul cabinet : on y va directement
+  res.render('portail', { vue: 'accueil', espaces: visibles.map((e) => ({ ...e, nbOutils: outilsDe(e).filter((m) => m.routeur).length })) });
+});
 for (const e of ESPACES) {
-  app.get(e.chemin, connexionRequise, (req, res) => {
+  app.get(e.chemin, connexionRequise, accesEspace(e), (req, res) => {
     res.locals.espace = e;
-    res.render('portail', { vue: 'espace', espace: e, modules: outilsDe(e) });
+    res.render('portail', { vue: 'espace', espace: e, modules: outilsDe(e), plusieursEspaces: espacesVisibles(req).length > 1 });
   });
 }
 
@@ -189,11 +209,12 @@ for (const m of MODULES) {
     if (m.routeur) {
       app.use(
         chemin,
+        accesEspace(espace),
         (req, res, next) => { res.locals.module = m; res.locals.espace = espace; res.locals.base = req.baseUrl; next(); },
         m.routeur({ ...ctx, cabinet: espace }),
       );
     } else {
-      app.get(chemin, connexionRequise, (req, res) => {
+      app.get(chemin, connexionRequise, accesEspace(espace), (req, res) => {
         res.locals.module = m;
         res.locals.espace = espace;
         res.render('bientot', { m });
@@ -213,7 +234,9 @@ app.use((req, res) => res.status(404).render('erreur', { message: 'Page introuva
 // eslint-disable-next-line no-unused-vars
 app.use((err, req, res, next) => {
   const status = err instanceof PennylaneError ? 502 : err.status || 500;
-  if (status >= 500) console.error(err);
+  // Erreur Pennylane ou de configuration (jeton absent, refusé…) : une ligne de journal, sans pile d'appels
+  if (err instanceof PennylaneError) console.warn(JSON.stringify({ journal: 'erreur_pennylane', date: new Date().toISOString(), chemin: req.path, message: err.message }));
+  else if (status >= 500) console.error(err);
   const message = err instanceof PennylaneError || err instanceof HttpError ? err.message : 'Erreur interne du serveur.';
   res.status(status).render('erreur', { message });
 });

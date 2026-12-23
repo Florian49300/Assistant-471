@@ -27,7 +27,7 @@
     </div>
     <div class="note" style="margin-top:26px">Une seule plateforme et une seule connexion pour les outils des deux cabinets. Chaque action est tracée à votre nom.</div>
   <% } else { %>
-    <p class="retour"><a href="/">← Tous les cabinets</a></p>
+    <% if (typeof plusieursEspaces === 'undefined' || plusieursEspaces) { %><p class="retour"><a href="/">← Tous les cabinets</a></p><% } %>
     <div class="sh"><span class="num">01</span><h2>Outils <span><%= espace.court %></span></h2></div>
     <% if (!modules.length) { %>
     <div class="vide">
