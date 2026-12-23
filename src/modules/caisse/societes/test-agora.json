@@ -1,0 +1,28 @@
+{
+  "id": "test-agora",
+  "nom": "TEST AGORA",
+  "importeur": "ecritures-caisse",
+  "nomPennylane": "",
+  "journal": "VE",
+  "regroupement": "jour",
+  "libellePiece": "CAISSE {date}",
+
+  "_aParametrer": "Fiche créée le 23/12/2026 SANS export de caisse : l'importeur, les colonnes et les comptes sont à confirmer sur un export réel d'un mois complet. Tant que les tables ci-dessous sont vides, chaque journée est bloquée avec le compte manquant affiché (rien n'est deviné). Journal VE, une écriture par journée.",
+
+  "_comptesCaisse": "Compte de la caisse -> compte Pennylane (CB, espèces, chèques…). À REMPLIR. Un compte absent d'ici bloque la journée.",
+  "comptesCaisse": {},
+
+  "_ventesParTaux": "Ventes rangées selon leur taux de TVA (ex. \"10\": \"7011\"). À REMPLIR d'après le plan comptable Pennylane du dossier.",
+  "ventesParTaux": {},
+  "_tvaParTaux": "TVA collectée par taux (ex. \"10\": \"44571008\"). À REMPLIR.",
+  "tvaParTaux": {},
+
+  "compteEcart": { "compte": "471000000", "libelle": "Ecart de caisse" },
+  "_ecarts": "Écart de caisse de la journée : moins de 1 € en 658 (manque) ou 758 (excédent) ; 1 € et plus en 471000000 (compte d'attente).",
+  "petitsEcarts": {
+    "seuilCentimes": 100,
+    "compteManque":   { "compte": "658", "libelle": "Ecart de caisse" },
+    "compteExcedent": { "compte": "758", "libelle": "Ecart de caisse" }
+  },
+  "comptesForces": {}
+}

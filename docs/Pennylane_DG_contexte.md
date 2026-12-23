@@ -75,6 +75,7 @@ Dernière mise à jour : 26/11/2026 · Florian, service informatique (informatiq
 | SOLAU | `solau.json` | `tableau-caisse` | « AAAA MM FCAISSECOMPTABLE.xlsx » | C1 | sept. 2026 (= tableau LCH, hors TVA) |
 | ROY FABRICE | `roy-fabrice.json` | `rapport-z` | « Report_….xls » (rapport financier récapitulatif 4Cloudoffice, Excel 97-2003) | C1 | nov. 2026 (lecture et totaux, sans envoi) |
 | LE GUIZ' BAR | `le-guiz-bar.json` | `ecritures-caisse` | « EXPP_….csv » (export comptable, séparateur `|`, sans en-tête) | CA | oct. 2026 (lecture et totaux, sans envoi) |
+| TEST AGORA | `test-agora.json` | `ecritures-caisse` (à confirmer) | **à fournir** (export de caisse d'un mois complet) | VE | — (fiche créée le 23/12/2026 sans fichier : comptes à paramétrer, journées bloquées en attendant) |
 
 ### 3.1 BDP
 
@@ -265,6 +266,8 @@ Dernière mise à jour : 26/11/2026 · Florian, service informatique (informatiq
 
 ## 6. À faire
 
+- [ ] **TEST AGORA** (23/12/2026) : fiche créée sans export (journal VE, une écriture par jour). Joindre un export de caisse d'un mois complet, une référence et le plan comptable Pennylane pour confirmer l'importeur et remplir `comptesCaisse`, `ventesParTaux` et `tvaParTaux`. La clé API devra avoir Écritures comptables en écriture.
+
 - [ ] **SOLAU** (21/12/2026) : envoi de novembre refusé (« Droits insuffisants », 30 journées) alors que l'analyse passait : la clé API du dossier est en **lecture seule**. La régénérer dans Pennylane avec **Écritures comptables en lecture et écriture** (`ledger_entries:all`), plus Journaux et Comptes en lecture, puis relancer l'envoi (aucune écriture n'a été créée).
 
 - [ ] **BDP** : redéployer `lib/sync.js` (correctif des doublons du 20/11), relancer l'analyse d'octobre avec la clé, envoyer une journée et la vérifier dans le journal CA.
@@ -287,6 +290,7 @@ Dernière mise à jour : 26/11/2026 · Florian, service informatique (informatiq
 | 20/11/2026 | BDP : ventes en 706110000 / 706120000 / 706130000. Choix automatique entre exemplaires identiques d'un compte Pennylane |
 | 26/11/2026 | Fichier de contexte refondu |
 | 11/12/2026 | Rimport : comptes finissant par 0 créés sans les zéros de fin ; BENEDICTE ARNAUD, table de correspondance pour 12 comptes 41106xx réservés par Pennylane (à renseigner) |
+| 23/12/2026 | TEST AGORA : fiche créée (journal VE), paramétrage des comptes à faire sur un export réel |
 | 21/12/2026 | Message d'erreur 403 précisé : « clé en lecture seule » à l'envoi (avec la réponse de Pennylane), permissions manquantes en lecture ; affiché une seule fois au lieu de sur chaque journée |
 | 11/12/2026 | JESSI'FAIM : compte 6580000 (journal CA) → 471000000, journaux VE et CA acceptés |
 | 09/12/2026 | ROY FABRICE (rapport Z 4Cloudoffice .xls) et LE GUIZ' BAR (export EXPP, comptes complétés à 9 caractères) |

@@ -334,6 +334,7 @@ DEMO=1 npm start      # http://localhost:8000, mot de passe « demo »
 | 25/11/2026 | V6 : **brique TVS 2026** (calcul CO₂ + polluants, parc, JSON/CSV), validée sur les 8 cas de référence |
 | 26/11/2026 | V7 : **brique Import caisse** (ex-Pennylane DG) intégrée sous `/caisse` : connexion Microsoft, CSRF, journal nominatif ; 100 tests |
 | 08/12/2026 | V8 : **brique Rimport** (reprise d'écritures Ciel / Sage : FEC + export paramétré, multi-journaux, doublons par pièce + date) ; aucun client paramétré pour l'instant ; 112 tests |
+| 23/12/2026 | V9.7 : Import caisse, **société TEST AGORA** (journal VE, une écriture par jour) créée sans export : comptes à paramétrer, journées bloquées en attendant ; 176 tests |
 | 21/12/2026 | V9.6 : TVS 2026, **taxe polluants au tarif 2025 du 01/01 au 28/02 et au tarif 2026 du 01/03 au 31/12** (règle unique, option supprimée) ; cas de référence mis à jour ; 174 tests |
 | 21/12/2026 | V9.5 : Import caisse / Rimport, erreur 403 à l'envoi expliquée (clé en lecture seule, permission `ledger_entries:all`), affichée une seule fois ; 173 tests |
 | 21/12/2026 | V9.4 : **accueil par cabinet** : tuile Durand Godeau (toutes les briques) et tuile Agora Experts (aucune brique pour l'instant) ; fil d'Ariane avec le cabinet ; 172 tests |
