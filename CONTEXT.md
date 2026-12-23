@@ -20,7 +20,7 @@ Depuis la V5, le site est un **portail multi-outils**, « Mes outils de gestion 
 - Il reprend la charte de l'espace « Pôle social » réalisé par une collaboratrice : logos Durand Godeau / Agora Experts / Cohortis Alliance, vert `#6ebc5a` / `#345829`, polices Sora et DM Sans, accueil en « livret » avec tuiles.
 - Briques en service : **Assistant 471** (`/471`), **TVS 2026** (`/tvs`), **Import caisse** (`/caisse`, ex-Pennylane DG) et **Rimport** (`/rimport`, reprise d'écritures Ciel / Sage) et **Analyse du FEC** (`/fec`). D'autres suivront.
 - Toutes les briques partagent la connexion Microsoft 365, le journal d'activité et l'habillage.
-- **Depuis le 21/12/2026 (V9.4), l'accueil présente une tuile par cabinet** (`src/espaces.js`) : **Durand Godeau & Associés** (`/durand-godeau`, toutes les briques actuelles) et **Agora Experts** (`/agora-experts`, aucune brique pour l'instant : page « Aucun outil disponible pour l'instant »). Chaque brique porte `cabinet: 'dg'` ou `'agora'` dans `src/modules/index.js`. Les adresses des briques ne changent pas (`/471`, `/tvs`…) ; le fil d'Ariane devient « Mes outils › Durand Godeau › Assistant 471 ».
+- **Depuis le 21/12/2026 (V9.4), l'accueil présente une tuile par cabinet** (`src/espaces.js`) : **Durand Godeau & Associés** (`/durand-godeau`, toutes les briques actuelles) et **Agora Experts** (`/agora-experts`) : depuis le 23/12/2026, **Assistant 471** (`/agora-experts/471`) et **TVS 2026** (`/agora-experts/tvs`). Une brique présente dans plusieurs espaces porte `cabinets: ['dg', 'agora']` : adresse d'origine chez Durand Godeau, adresse préfixée par l'espace ailleurs, une instance par cabinet (fil d'Ariane, logo et titre d'onglet du cabinet). Chaque brique porte `cabinet: 'dg'` ou `'agora'` dans `src/modules/index.js`. Les adresses des briques ne changent pas (`/471`, `/tvs`…) ; le fil d'Ariane devient « Mes outils › Durand Godeau › Assistant 471 ».
 
 ## 2. Règles métier (Assistant 471)
 
@@ -231,7 +231,8 @@ render.yaml          configuration Render (Blueprint)
 | `GET /login`, `POST /login`, `GET /logout` | connexion et déconnexion |
 | `GET /auth/microsoft`, `GET /auth/callback` | connexion Microsoft 365 |
 | `GET /` | accueil du portail : une tuile par cabinet |
-| `GET /durand-godeau`, `GET /agora-experts` | espace d'un cabinet : ses outils (Agora Experts : aucun pour l'instant) |
+| `GET /durand-godeau`, `GET /agora-experts` | espace d'un cabinet : ses outils |
+| `/agora-experts/471/…`, `/agora-experts/tvs` | Assistant 471 et TVS 2026 dans l'espace Agora Experts (jeton `PENNYLANE_TOKEN_AGORA`) |
 | `GET /471` | Assistant 471 : liste et recherche des dossiers (`?rafraichir=1` vide le cache) |
 | `GET /471/dossier/:id?depuis=&jusqu=` | aperçu du dossier |
 | `POST /471/dossier/:id/eml` | brouillon .eml (champs : destinataire, avant, apres, csrf) |
@@ -282,7 +283,9 @@ Les permissions nécessaires sont `companies:readonly`, `ledger_accounts:readonl
 
 | Variable | Obligatoire | Rôle |
 |---|---|---|
-| `PENNYLANE_TOKEN` | oui | jeton cabinet en lecture seule |
+| `PENNYLANE_TOKEN` | oui | jeton cabinet Durand Godeau en lecture seule (Assistant 471 de l'espace Durand Godeau) |
+| `PENNYLANE_TOKEN_AGORA` | pour l'Assistant 471 d'Agora | jeton du compte cabinet **Agora Experts** dans Pennylane, mêmes permissions en lecture (companies, ledger_accounts, ledger_entries, fiscal_years). Sans lui, `/agora-experts/471` affiche « jeton non configuré » |
+| `CABINET_SIGNATURE_AGORA`, `CABINET_EXPEDITEUR_AGORA` | non | signature et expéditeur du mail pour l'espace Agora Experts |
 | `AZURE_TENANT_ID` | oui | ID de l'annuaire Microsoft du cabinet |
 | `AZURE_CLIENT_ID` | oui | ID de l'application « Assistant 471 » dans Entra |
 | `AZURE_CLIENT_SECRET` | oui | secret client (expire : à renouveler, voir GUIDE_MICROSOFT.md) |
@@ -334,6 +337,7 @@ DEMO=1 npm start      # http://localhost:8000, mot de passe « demo »
 | 25/11/2026 | V6 : **brique TVS 2026** (calcul CO₂ + polluants, parc, JSON/CSV), validée sur les 8 cas de référence |
 | 26/11/2026 | V7 : **brique Import caisse** (ex-Pennylane DG) intégrée sous `/caisse` : connexion Microsoft, CSRF, journal nominatif ; 100 tests |
 | 08/12/2026 | V8 : **brique Rimport** (reprise d'écritures Ciel / Sage : FEC + export paramétré, multi-journaux, doublons par pièce + date) ; aucun client paramétré pour l'instant ; 112 tests |
+| 23/12/2026 | V9.8 : **Assistant 471 et TVS 2026 dans l'espace Agora Experts** (`/agora-experts/471`, `/agora-experts/tvs`), jeton Pennylane propre au cabinet (`PENNYLANE_TOKEN_AGORA`), logo Agora dans l'en-tête ; 176 tests |
 | 23/12/2026 | V9.7 : Import caisse, **société TEST AGORA** (journal VE, une écriture par jour) créée sans export : comptes à paramétrer, journées bloquées en attendant ; 176 tests |
 | 21/12/2026 | V9.6 : TVS 2026, **taxe polluants au tarif 2025 du 01/01 au 28/02 et au tarif 2026 du 01/03 au 31/12** (règle unique, option supprimée) ; cas de référence mis à jour ; 174 tests |
 | 21/12/2026 | V9.5 : Import caisse / Rimport, erreur 403 à l'envoi expliquée (clé en lecture seule, permission `ledger_entries:all`), affichée une seule fois ; 173 tests |
