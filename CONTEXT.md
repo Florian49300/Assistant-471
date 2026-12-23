@@ -339,6 +339,7 @@ DEMO=1 npm start      # http://localhost:8000, mot de passe « demo »
 | 25/11/2026 | V6 : **brique TVS 2026** (calcul CO₂ + polluants, parc, JSON/CSV), validée sur les 8 cas de référence |
 | 26/11/2026 | V7 : **brique Import caisse** (ex-Pennylane DG) intégrée sous `/caisse` : connexion Microsoft, CSRF, journal nominatif ; 100 tests |
 | 08/12/2026 | V8 : **brique Rimport** (reprise d'écritures Ciel / Sage : FEC + export paramétré, multi-journaux, doublons par pièce + date) ; aucun client paramétré pour l'instant ; 112 tests |
+| 23/12/2026 | V9.12 : STYL'MOD, fiche mensuelle acceptée en **.xls** (Excel 97-2003, titre « JUILLET 26 »), .xlsx ou .ods ; une case en erreur (#REF!) bloque la journée ; 191 tests |
 | 23/12/2026 | V9.11 : Import caisse, **société STYL'MOD** (1re société d'Agora Experts) : fiche mensuelle .ods, importeur `fiche-mensuelle`, lecteur `lib/ods.js`, espèces par 411CLIENTS puis 530 ; blocage si une écriture manuelle « RECETTES » existe à la même date ; 190 tests |
 | 23/12/2026 | V9.10 : **Import caisse dans l'espace Agora Experts** (`/agora-experts/caisse`), vide : sociétés filtrées par la rubrique `cabinet` des fiches ; 181 tests |
 | 23/12/2026 | V9.9 : **connexion Microsoft 365 d'Agora Experts** (deuxième annuaire, application multilocataire) ; comptes Agora limités à l'espace Agora (redirection directe, 403 ailleurs) sauf `ACCES_TOUS_CABINETS` ; retour du lien de consentement administrateur géré ; guide pas à pas dans `GUIDE_MICROSOFT.md` ; 181 tests |
