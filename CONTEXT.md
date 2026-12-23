@@ -290,7 +290,9 @@ Les permissions nécessaires sont `companies:readonly`, `ledger_accounts:readonl
 | `AZURE_CLIENT_ID` | oui | ID de l'application « Assistant 471 » dans Entra |
 | `AZURE_CLIENT_SECRET` | oui | secret client (expire : à renouveler, voir GUIDE_MICROSOFT.md) |
 | `APP_BASE_URL` | oui | `https://assistant-471.onrender.com` (sert à l'URI de redirection) |
-| `ALLOWED_DOMAINS` | non | domaines e-mail autorisés (défaut `cabinet-dg.fr`) |
+| `ALLOWED_DOMAINS` | non | domaines e-mail autorisés (défaut `cabinet-dg.fr` ; avec Agora : `cabinet-dg.fr,agoraexperts.com`) |
+| `AZURE_TENANT_ID_AGORA` | pour Agora | ID de l'annuaire Microsoft 365 d'Agora Experts : application multilocataire (connexion via `/organizations`, seuls les deux annuaires acceptés) |
+| `ACCES_TOUS_CABINETS` | non | adresses Agora (séparées par des virgules) qui voient aussi l'espace Durand Godeau ; les autres comptes Agora ne voient que l'espace Agora |
 | `APP_PASSWORD` | non | mot de passe commun de secours, **ignoré** dès que Microsoft est configuré |
 | `SECRET_KEY` | oui | signature des sessions ; sans elle, déconnexion à chaque redémarrage |
 | `NODE_ENV` | conseillé | `production` (cookies sécurisés) |
@@ -337,6 +339,7 @@ DEMO=1 npm start      # http://localhost:8000, mot de passe « demo »
 | 25/11/2026 | V6 : **brique TVS 2026** (calcul CO₂ + polluants, parc, JSON/CSV), validée sur les 8 cas de référence |
 | 26/11/2026 | V7 : **brique Import caisse** (ex-Pennylane DG) intégrée sous `/caisse` : connexion Microsoft, CSRF, journal nominatif ; 100 tests |
 | 08/12/2026 | V8 : **brique Rimport** (reprise d'écritures Ciel / Sage : FEC + export paramétré, multi-journaux, doublons par pièce + date) ; aucun client paramétré pour l'instant ; 112 tests |
+| 23/12/2026 | V9.9 : **connexion Microsoft 365 d'Agora Experts** (deuxième annuaire, application multilocataire) ; comptes Agora limités à l'espace Agora (redirection directe, 403 ailleurs) sauf `ACCES_TOUS_CABINETS` ; retour du lien de consentement administrateur géré ; guide pas à pas dans `GUIDE_MICROSOFT.md` ; 181 tests |
 | 23/12/2026 | V9.8 : **Assistant 471 et TVS 2026 dans l'espace Agora Experts** (`/agora-experts/471`, `/agora-experts/tvs`), jeton Pennylane propre au cabinet (`PENNYLANE_TOKEN_AGORA`), logo Agora dans l'en-tête ; 176 tests |
 | 23/12/2026 | V9.7 : Import caisse, **société TEST AGORA** (journal VE, une écriture par jour) créée sans export : comptes à paramétrer, journées bloquées en attendant ; 176 tests |
 | 21/12/2026 | V9.6 : TVS 2026, **taxe polluants au tarif 2025 du 01/01 au 28/02 et au tarif 2026 du 01/03 au 31/12** (règle unique, option supprimée) ; cas de référence mis à jour ; 174 tests |
