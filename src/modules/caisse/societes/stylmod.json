@@ -1,0 +1,30 @@
+{
+  "id": "stylmod",
+  "nom": "STYL'MOD",
+  "cabinet": "agora",
+  "importeur": "fiche-mensuelle",
+  "nomPennylane": "",
+  "journal": "VT",
+  "feuille": "FICHE_MENSUELLE",
+  "formatPiece": "RECETTES {jj}/{mm}/{aaaa}",
+  "libellePiece": "RECETTES {jj}/{mm}/{aaaa}",
+  "libelleControle": "à rapprocher de la ligne TOTAL de la fiche mensuelle",
+
+  "_libellesSaisieManuelle": "Libellé des écritures saisies à la main avant l'outil : une écriture de ce nom à la même date dans le journal bloque la journée (double emploi).",
+  "libellesSaisieManuelle": ["RECETTES"],
+
+  "_ventes": "Colonnes TTC du tableau, additionnées par compte. HT = TTC / 1,20 arrondi au centime, TVA = TTC - HT. Une nouvelle colonne (nouvelle coiffeuse) bloque les journées tant qu'elle n'est pas ajoutée ici.",
+  "ventes": [
+    { "nom": "Prestations", "colonnes": ["VALÉRIE", "CÉLINE"], "taux": "20", "compteVente": "706", "libelleVente": "RECETTES", "compteTva": "44571009", "libelleTva": "TVA 20 % PRESTATIONS" },
+    { "nom": "Ventes", "colonnes": ["VENTES"], "taux": "20", "compteVente": "707", "libelleVente": "RECETTES", "compteTva": "44571009", "libelleTva": "TVA 20 % VENTES" }
+  ],
+
+  "_encaissements": "Une ligne 411CLIENTS par mode de règlement (lettrage avec la banque). Les espèces sont ensuite soldées vers la caisse 530 dans la même écriture (rubrique puis).",
+  "encaissements": {
+    "ESPÈCES": { "compte": "411CLIENTS", "libelle": "RECETTES ESPECES", "puis": { "compte": "530" } },
+    "CHÈQUES": { "compte": "411CLIENTS", "libelle": "RECETTES CHEQUES" },
+    "C.B.":    { "compte": "411CLIENTS", "libelle": "RECETTES CB" }
+  },
+  "colonnesIgnorees": ["OBSERVATIONS"],
+  "comptesForces": {}
+}

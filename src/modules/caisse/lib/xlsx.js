@@ -97,4 +97,4 @@ function ouvrirClasseur(buffer) {
   return { feuilles: feuilles.map(f => f.nom), lireFeuille };
 }
 
-module.exports = { ouvrirClasseur, adresse, lettre };
+module.exports = { ouvrirClasseur, adresse, lettre, lireZip, decoderXml };

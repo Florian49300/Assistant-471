@@ -59,7 +59,7 @@ const publier = (p) => ({
 module.exports = function creerRouteur(ctx, options = {}) {
   const { journal } = ctx;
   // Sociétés du cabinet de l'espace : rubrique "cabinet" de la fiche ('dg' par défaut, 'agora' pour Agora Experts).
-  // L'Import caisse de l'espace Agora ne voit donc que les fiches marquées "cabinet": "agora" (aucune pour l'instant).
+  // L'Import caisse de l'espace Agora ne voit donc que les fiches marquées "cabinet": "agora".
   const idCabinet = ctx.cabinet ? ctx.cabinet.id : 'dg';
   const societes = options.societes || Object.fromEntries(
     Object.entries(chargerSocietes()).filter(([, s]) => (s.cabinet || 'dg') === idCabinet),

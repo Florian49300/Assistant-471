@@ -6,5 +6,6 @@ const liste = [
   require('./ecritures-caisse'),
   require('./tableau-caisse'),
   require('./rapport-z'),
+  require('./fiche-mensuelle'),
 ];
 module.exports = Object.fromEntries(liste.map(i => [i.id, i]));

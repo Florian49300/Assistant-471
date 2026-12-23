@@ -127,6 +127,11 @@ async function preparer(pieces, societe, ref, api) {
     for (const lib of p.libellesEnConflit || []) {
       if (parLibelle.has(lib.toUpperCase())) raisons.push(`une écriture « ${lib} » existe déjà dans le journal (double emploi)`);
     }
+    // Écriture saisie à la main avec un libellé qui se répète tous les jours (ex. « RECETTES ») : comparée à la même date seulement
+    for (const lib of p.libellesMemeDate || []) {
+      if (existantes.some(e => e.date === p.date && String(e.label || '').trim().toUpperCase() === lib.toUpperCase()))
+        raisons.push(`une écriture « ${lib} » existe déjà à cette date dans le journal (double emploi)`);
+    }
     const dejaLa = parPiece.get(p.piece) || parLibelle.get(String(p.libelle).toUpperCase());
     if (dejaLa) { p.statut = 'déjà envoyée'; p.raisons = [`déjà dans Pennylane (écriture ${dejaLa.id ?? ''} du ${dejaLa.date ?? '?'})`]; continue; }
     if (raisons.length) { p.statut = 'bloquée'; p.raisons = raisons; continue; }

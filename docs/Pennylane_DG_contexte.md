@@ -75,6 +75,7 @@ Dernière mise à jour : 26/11/2026 · Florian, service informatique (informatiq
 | SOLAU | `solau.json` | `tableau-caisse` | « AAAA MM FCAISSECOMPTABLE.xlsx » | C1 | sept. 2026 (= tableau LCH, hors TVA) |
 | ROY FABRICE | `roy-fabrice.json` | `rapport-z` | « Report_….xls » (rapport financier récapitulatif 4Cloudoffice, Excel 97-2003) | C1 | nov. 2026 (lecture et totaux, sans envoi) |
 | LE GUIZ' BAR | `le-guiz-bar.json` | `ecritures-caisse` | « EXPP_….csv » (export comptable, séparateur `|`, sans en-tête) | CA | oct. 2026 (lecture et totaux, sans envoi) |
+| STYL'MOD (**Agora Experts**) | `stylmod.json` | `fiche-mensuelle` | « AAAA-MM.ods », feuille FICHE_MENSUELLE | VT | avril 2026 (lecture et totaux, sans envoi) |
 | TEST AGORA | `test-agora.json` | `ecritures-caisse` (à confirmer) | **à fournir** (export de caisse d'un mois complet) | VE | — (fiche créée le 23/12/2026 sans fichier : comptes à paramétrer, journées bloquées en attendant) |
 
 ### 3.1 BDP
@@ -212,6 +213,24 @@ Dernière mise à jour : 26/11/2026 · Florian, service informatique (informatiq
 - **Contrôles** : ventes HT = comptes 7, TVA = 4457, les autres lignes (467 tabac / jeux / loto, 580 règlements, 530) en encaissements ; rapprochement avec le total du fichier. Écarts : règle commune (658 / 758 / 471000000).
 - **Octobre 2026** : 27 journées, toutes équilibrées et prêtes ; total 45 544,78 € au débit et au crédit ; CA HT 8 705,13 €, TVA 1 592,67 €.
 
+### 3.8 STYL'MOD (salon de coiffure, dossier Agora Experts)
+
+- **Fichier** : classeur LibreOffice « 2026-04.ods » : un onglet par jour et la feuille **FICHE_MENSUELLE**, seule lue (une ligne par jour, « 1er », 2, 3…). Un .xlsx de même présentation est accepté. Le mois vient du titre de la feuille ; s'il contredit le nom du fichier, le fichier est refusé.
+- **Écriture** : une par jour ouvert, journal VT, pièce et libellé « RECETTES JJ/MM/AAAA ». Les jours et les lignes à zéro sont ignorés.
+
+| Colonne | Compte | Sens | Libellé |
+|---|---|---|---|
+| ESPÈCES | 411CLIENTS | débit | RECETTES ESPECES |
+| CHÈQUES | 411CLIENTS | débit | RECETTES CHEQUES |
+| C.B. | 411CLIENTS | débit | RECETTES CB |
+| VALÉRIE + CÉLINE | 706 / 44571009 | crédit | RECETTES / TVA 20 % PRESTATIONS |
+| VENTES | 707 / 44571009 | crédit | RECETTES / TVA 20 % VENTES |
+| ESPÈCES (encaissement) | 411CLIENTS puis 530 | crédit puis débit | RECETTES ESPECES |
+
+- **TVA** : montants du tableau TTC. HT = TTC / 1,20 arrondi au centime, TVA = TTC − HT.
+- **Blocages** : ventes ou encaissements différents du TOTAL du jour (pas de compte d'écart pour ce dossier), colonne inconnue remplie (ex. nouvelle coiffeuse, à ajouter dans `ventes`), montant illisible, écriture manuelle « RECETTES » déjà présente à la même date dans le journal VT.
+- **Avril 2026** : 22 journées prêtes. HT 11 003,37 €, TVA 2 200,63 €, TTC 13 204,00 € ; espèces 188,50 €, chèques 1 095,50 €, CB 11 920,00 €.
+
 ### 3.5 HHM PERFORMANCE (factures, pas une caisse)
 
 - **Fichier** : export du logiciel de facturation. CSV `;` en UTF-8, **sans en-tête** : date ; journal ; compte ; libellé ; pièce `26-09-3820` ; montant ; sens D/C.
@@ -236,6 +255,8 @@ Dernière mise à jour : 26/11/2026 · Florian, service informatique (informatiq
 | `importeurs/jalia-caisse.js` | Export Jalia (BDP) |
 | `importeurs/ecritures-caisse.js` | Exports qui contiennent déjà des écritures : JESSI'FAIM, COTE PISTE, HHM PERFORMANCE. Réglages : `comptesCaisse`, `ventesParTaux`, `tvaParTaux`, `comptes` / `comptesParPrefixe`, `colonnesFixes`, `formatPiece` / `libellePiece` (`{piece}` `{num}` `{libelle}` `{j}` `{m}` `{jj}` `{mm}` `{aaaa}`), `toleranceArrondiCentimes`, `libellesMasses`, `libelleControle` |
 | `importeurs/tableau-caisse.js` | Tableaux Excel « un onglet par mois » (SOLAU). Réglages : `paiements`, `tva`, `tvaRecalculee` |
+| `importeurs/fiche-mensuelle.js` | Classeur avec fiche récapitulative du mois (STYL'MOD). Réglages : `feuille`, `ventes`, `encaissements` (`puis` = compte de destination), `colonnesIgnorees`, `libellesSaisieManuelle` |
+| `lib/ods.js` | Lecteur .ods (LibreOffice) sans dépendance |
 | `lib/xlsx.js` | Lecteur .xlsx sans dépendance (zip + zlib natif, valeurs calculées des formules) |
 | `lib/controles.js` | Contrôles hors ligne et calcul du CA |
 | `lib/ecarts.js` | Règle des écarts de caisse (658 / 758 / 471000000) |
@@ -243,7 +264,7 @@ Dernière mise à jour : 26/11/2026 · Florian, service informatique (informatiq
 | `lib/sync.js` | Correspondance des comptes (taux, doublons, forçage), journal, doublons d'écritures, envoi |
 | `public/` | La page (HTML, CSS, JS, logos clair et sombre, favicon) |
 | `outils/verifier-import.js` | `node outils/verifier-import.js <id-societe> <fichier>` : vérification sans Pennylane, avec écriture d'un CSV des écritures |
-| `test/` | 69 tests (`npm test`). Tests de référence facultatifs sur les vrais fichiers, à activer avec les variables `FICHIER_REFERENCE`, `FICHIER_COTEPISTE(_RETRAITE)`, `FICHIER_SOLAU(_LCH)` et `FICHIER_HHM(_RETRAITE)` |
+| `test/` | 69 tests (`npm test`). Tests de référence facultatifs sur les vrais fichiers, à activer avec les variables `FICHIER_REFERENCE`, `FICHIER_COTEPISTE(_RETRAITE)`, `FICHIER_SOLAU(_LCH)` `FICHIER_HHM(_RETRAITE)` et `FICHIER_STYLMOD` |
 
 **API Pennylane v2** :
 
@@ -265,6 +286,8 @@ Dernière mise à jour : 26/11/2026 · Florian, service informatique (informatiq
 ---
 
 ## 6. À faire
+
+- [ ] **STYL'MOD** (23/12/2026) : vérifier dans Pennylane que le journal VT et les comptes 411CLIENTS, 530, 706, 707 et 44571009 existent ; premier envoi d'une journée.
 
 - [ ] **TEST AGORA** (23/12/2026) : fiche créée sans export (journal VE, une écriture par jour). Joindre un export de caisse d'un mois complet, une référence et le plan comptable Pennylane pour confirmer l'importeur et remplir `comptesCaisse`, `ventesParTaux` et `tvaParTaux`. La clé API devra avoir Écritures comptables en écriture.
 
@@ -290,7 +313,8 @@ Dernière mise à jour : 26/11/2026 · Florian, service informatique (informatiq
 | 20/11/2026 | BDP : ventes en 706110000 / 706120000 / 706130000. Choix automatique entre exemplaires identiques d'un compte Pennylane |
 | 26/11/2026 | Fichier de contexte refondu |
 | 11/12/2026 | Rimport : comptes finissant par 0 créés sans les zéros de fin ; BENEDICTE ARNAUD, table de correspondance pour 12 comptes 41106xx réservés par Pennylane (à renseigner) |
-| 23/12/2026 | Import caisse aussi dans l'espace Agora Experts (`/agora-experts/caisse`) : il ne montre que les fiches `"cabinet": "agora"` (aucune pour l'instant). Pour ranger une société chez Agora, ajouter cette rubrique à sa fiche |
+| 23/12/2026 | Import caisse aussi dans l'espace Agora Experts (`/agora-experts/caisse`) : il ne montre que les fiches `"cabinet": "agora"`. Pour ranger une société chez Agora, ajouter cette rubrique à sa fiche |
+| 23/12/2026 | STYL'MOD (Agora Experts) : fiche mensuelle .ods, espèces par 411CLIENTS puis 530 |
 | 23/12/2026 | TEST AGORA : fiche créée (journal VE), paramétrage des comptes à faire sur un export réel |
 | 21/12/2026 | Message d'erreur 403 précisé : « clé en lecture seule » à l'envoi (avec la réponse de Pennylane), permissions manquantes en lecture ; affiché une seule fois au lieu de sur chaque journée |
 | 11/12/2026 | JESSI'FAIM : compte 6580000 (journal CA) → 471000000, journaux VE et CA acceptés |

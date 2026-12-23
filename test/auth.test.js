@@ -125,9 +125,10 @@ test('connexion réussie : nom affiché, accès aux dossiers, retour à la page 
   // Import caisse de l'espace Agora : page servie, aucune société (celles de Durand Godeau restent chez Durand Godeau)
   const pageCaisse = await (await nav('/agora-experts/caisse')).text();
   assert.match(pageCaisse, /CAISSE_BASE = "\/agora-experts\/caisse"/);
-  assert.deepEqual(await (await nav('/agora-experts/caisse/api/societes')).json(), []);
+  assert.deepEqual((await (await nav('/agora-experts/caisse/api/societes')).json()).map((x) => x.id), ['stylmod']);
   const societesDg = await (await nav('/caisse/api/societes')).json();
   assert.ok(societesDg.some((x) => x.id === 'solau') && societesDg.some((x) => x.id === 'test-agora'));
+  assert.ok(!societesDg.some((x) => x.id === 'stylmod'));
   // Assistant 471 dans l'espace Agora : liens, fil d'Ariane et logo du cabinet
   const a471 = await (await nav('/agora-experts/471')).text();
   assert.match(a471, /href="\/agora-experts\/471\/dossier\/12345"/);
